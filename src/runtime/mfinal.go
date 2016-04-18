@@ -155,7 +155,7 @@ func runfinq() {
 			gp := getg()
 			fing = gp
 			fingwait = true
-			goparkunlock(&finlock, "finalizer wait", traceEvGoBlock, 1)
+			goparkunlock(&finlock, waitFinalizer, traceEvGoBlock, 1)
 			continue
 		}
 		unlock(&finlock)

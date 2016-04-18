@@ -195,7 +195,7 @@ func main() {
 	// let the other goroutine finish printing the panic trace.
 	// Once it does, it will exit. See issue 3934.
 	if panicking != 0 {
-		gopark(nil, nil, "panicwait", traceEvGoStop, 1)
+		gopark(nil, nil, waitPanicWait, traceEvGoStop, 1)
 	}
 
 	exit(0)
@@ -226,7 +226,7 @@ func forcegchelper() {
 			throw("forcegc: phase error")
 		}
 		atomic.Store(&forcegc.idle, 1)
-		goparkunlock(&forcegc.lock, "force gc (idle)", traceEvGoBlock, 1)
+		goparkunlock(&forcegc.lock, waitForceGC, traceEvGoBlock, 1)
 		// this goroutine is explicitly resumed by sysmon
 		if debug.gctrace > 0 {
 			println("GC forced")
@@ -243,11 +243,39 @@ func Gosched() {
 	mcall(gosched_m)
 }
 
+type waitReason uint8
+
+const (
+	waitZero           = iota // ""
+	waitNilSend               // "chan send (nil chan)"
+	waitSend                  // "chan send"
+	waitNilRecv               // "chan receive (nil chan)"
+	waitRecv                  // "chan receive"
+	waitIOWait                // "IO wait"
+	waitPanicWait             // "panicwait"
+	waitSelectBlock           // "select (no cases)"
+	waitSelect                // "select"
+	waitHeapDump              // "dumping heap"
+	waitGC                    // "garbage collection"
+	waitGCScan                // "garbage collection scan"
+	waitGCIdle                // "GC worker (idle)"
+	waitFinalizer             // "finalizer wait"
+	waitGCAssist              // "GC assist wait"
+	waitGCSweep               // "GC sweep wait"
+	waitForceGC               // "force gc (idle)"
+	waitSemacquire            // "semacquire"
+	waitSleep                 // "sleep"
+	waitTimerGoroutine        // "timer goroutine (idle)"
+	waitTraceReader           // "trace reader (blocked)"
+)
+
+func (w waitReason) String() string { return "TODO" }
+
 // Puts the current goroutine into a waiting state and calls unlockf.
 // If unlockf returns false, the goroutine is resumed.
 // unlockf must not access this G's stack, as it may be moved between
 // the call to gopark and the call to unlockf.
-func gopark(unlockf func(*g, unsafe.Pointer) bool, lock unsafe.Pointer, reason string, traceEv byte, traceskip int) {
+func gopark(unlockf func(*g, unsafe.Pointer) bool, lock unsafe.Pointer, reason waitReason, traceEv byte, traceskip int) {
 	mp := acquirem()
 	gp := mp.curg
 	status := readgstatus(gp)
@@ -266,7 +294,7 @@ func gopark(unlockf func(*g, unsafe.Pointer) bool, lock unsafe.Pointer, reason s
 
 // Puts the current goroutine into a waiting state and unlocks the lock.
 // The goroutine can be made runnable again by calling goready(gp).
-func goparkunlock(lock *mutex, reason string, traceEv byte, traceskip int) {
+func goparkunlock(lock *mutex, reason waitReason, traceEv byte, traceskip int) {
 	gopark(parkunlock_c, unsafe.Pointer(lock), reason, traceEv, traceskip)
 }
 
@@ -2226,7 +2254,7 @@ func goexit0(gp *g) {
 	gp._defer = nil // should be true already but just in case.
 	gp._panic = nil // non-nil for Goexit during panic. points at stack-allocated data.
 	gp.writebuf = nil
-	gp.waitreason = ""
+	gp.waitreason = waitZero
 	gp.param = nil
 
 	dropg()

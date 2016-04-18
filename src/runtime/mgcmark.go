@@ -172,7 +172,7 @@ func markroot(gcw *gcWork, i uint32) {
 			selfScan := gp == userG && readgstatus(userG) == _Grunning
 			if selfScan {
 				casgstatus(userG, _Grunning, _Gwaiting)
-				userG.waitreason = "garbage collection scan"
+				userG.waitreason = waitGCScan
 			}
 
 			// TODO: scang blocks until gp's stack has
@@ -477,7 +477,7 @@ retry:
 			goto retry
 		}
 		// Park for real.
-		goparkunlock(&work.assistQueue.lock, "GC assist wait", traceEvGoBlock, 2)
+		goparkunlock(&work.assistQueue.lock, waitGCAssist, traceEvGoBlock, 2)
 
 		// At this point either background GC has satisfied
 		// this G's assist debt, or the GC cycle is over.

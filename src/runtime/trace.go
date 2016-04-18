@@ -361,7 +361,7 @@ func ReadTrace() []byte {
 	// Wait for new data.
 	if trace.fullHead == 0 && !trace.shutdown {
 		trace.reader = getg()
-		goparkunlock(&trace.lock, "trace reader (blocked)", traceEvGoBlock, 2)
+		goparkunlock(&trace.lock, waitTraceReader, traceEvGoBlock, 2)
 		lock(&trace.lock)
 	}
 	// Write a buffer.

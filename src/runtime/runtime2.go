@@ -329,8 +329,8 @@ type g struct {
 	atomicstatus   uint32
 	stackLock      uint32 // sigprof/scang lock; TODO: fold in to atomicstatus
 	goid           int64
-	waitsince      int64  // approx time when the g become blocked
-	waitreason     string // if status==Gwaiting
+	waitsince      int64      // approx time when the g become blocked
+	waitreason     waitReason // if status==Gwaiting
 	schedlink      guintptr
 	preempt        bool   // preemption signal, duplicates stackguard0 = stackpreempt
 	paniconfault   bool   // panic (instead of crash) on unexpected fault address
