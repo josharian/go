@@ -24,6 +24,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var imported_unsafe bool
@@ -534,9 +535,17 @@ func Main(archInit func(*Arch)) {
 		Curfn = nil
 		peekitabs()
 
+		var start time.Time
+		var elapsed time.Duration
+		slowest = 0
+
 		// Phase 8: Compile top level functions.
 		// Don't use range--walk can add functions to xtop.
 		timings.Start("be", "compilefuncs")
+		if nBackendWorkers == 1 {
+			start = time.Now()
+		}
+
 		fcount = 0
 		for i := 0; i < len(xtop); i++ {
 			n := xtop[i]
@@ -547,6 +556,10 @@ func Main(archInit func(*Arch)) {
 		}
 		timings.AddEvent(fcount, "funcs")
 
+		if nBackendWorkers == 1 {
+			elapsed = time.Since(start)
+		}
+
 		if nBackendWorkers > 1 {
 			// Compile the longest functions first,
 			// since they're most likely to be the slowest.
@@ -554,13 +567,16 @@ func Main(archInit func(*Arch)) {
 			obj.SortSlice(needscompile, func(i, j int) bool {
 				return needscompile[i].Nbody.Len() > needscompile[j].Nbody.Len()
 			})
+			start = time.Now()
 			for _, fn := range needscompile {
 				compilec <- fn
 			}
 			close(compilec)
 			needscompile = nil
 			compilewg.Wait()
+			elapsed = time.Since(start)
 		}
+		fmt.Printf("x %v\n", float64(slowest)/float64(elapsed))
 		// We autogenerate and compile some small functions
 		// such as method wrappers and equality/hash routines
 		// while exporting code.

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+	"time"
 )
 
 // "Portable" code generation.
@@ -216,7 +217,12 @@ func compile(fn *Node) {
 	fn.Func.initLSym()
 
 	if compilenow() {
+		start := time.Now()
 		compileSSA(fn, 0)
+		elapsed := time.Since(start)
+		if elapsed > slowest {
+			slowest = elapsed
+		}
 	} else {
 		needscompile = append(needscompile, fn)
 	}

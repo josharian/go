@@ -11,6 +11,8 @@ import (
 	"html"
 	"os"
 	"sort"
+	"sync"
+	"time"
 
 	"cmd/compile/internal/ssa"
 	"cmd/compile/internal/types"
@@ -23,6 +25,11 @@ import (
 var (
 	ssaConfig *ssa.Config
 	ssaCaches []ssa.Cache
+)
+
+var (
+	slowestmu sync.Mutex
+	slowest   time.Duration
 )
 
 func initssaconfig() {
@@ -77,7 +84,14 @@ func initssaconfig() {
 			compilewg.Add(1)
 			go func(worker int) {
 				for fn := range compilec {
+					start := time.Now()
 					compileSSA(fn, worker)
+					elapsed := time.Since(start)
+					slowestmu.Lock()
+					if elapsed > slowest {
+						slowest = elapsed
+					}
+					slowestmu.Unlock()
 				}
 				compilewg.Done()
 			}(i)
