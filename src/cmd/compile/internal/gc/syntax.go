@@ -51,7 +51,10 @@ type Node struct {
 
 	Pos src.XPos
 
-	flags bitset32
+	flags1 bitset8
+	flags2 bitset8
+	flags3 bitset8
+	flags4 bitset8
 
 	Esc uint16 // EscXXX
 
@@ -68,92 +71,111 @@ func (n *Node) IsAutoTmp() bool {
 	return n.Name.AutoTemp()
 }
 
+// flags1
 const (
-	nodeClass, _     = iota, 1 << iota // PPARAM, PAUTO, PEXTERN, etc; three bits; first in the list because frequently accessed
-	_, _                               // second nodeClass bit
-	_, _                               // third nodeClass bit
-	nodeWalkdef, _                     // tracks state during typecheckdef; 2 == loop detected; two bits
-	_, _                               // second nodeWalkdef bit
-	nodeTypecheck, _                   // tracks state during typechecking; 2 == loop detected; two bits
-	_, _                               // second nodeTypecheck bit
-	nodeInitorder, _                   // tracks state during init1; two bits
-	_, _                               // second nodeInitorder bit
+	nodeClass, _ = iota, 1 << iota // PPARAM, PAUTO, PEXTERN, etc; three bits; first in the list because frequently accessed
+	_, _                           // second nodeClass bit
+	_, _                           // third nodeClass bit
 	_, nodeHasBreak
 	_, nodeIsClosureVar
 	_, nodeIsOutputParamHeapAddr
-	_, nodeNoInline  // used internally by inliner to indicate that a function call should not be inlined; set for OCALLFUNC and OCALLMETH only
-	_, nodeAssigned  // is the variable ever assigned to
-	_, nodeAddrtaken // address taken, even if not moved to heap
-	_, nodeImplicit
-	_, nodeIsddd    // is the argument variadic
-	_, nodeLocal    // type created in this file (see also Type.Local)
-	_, nodeDiag     // already printed error about this
-	_, nodeColas    // OAS resulting from :=
-	_, nodeNonNil   // guaranteed to be non-nil
-	_, nodeNoescape // func arguments do not escape; TODO(rsc): move Noescape to Func struct (see CL 7360)
-	_, nodeBounded  // bounds check unnecessary
-	_, nodeAddable  // addressable
-	_, nodeUsed     // for variable/label declared and not used error
-	_, nodeHasCall  // expression contains a function call
-	_, nodeLikely   // if statement condition likely
-	_, nodeHasVal   // node.E contains a Val
-	_, nodeHasOpt   // node.E contains an Opt
-	_, nodeEmbedded // ODCLFIELD embedded type
+	_, nodeNoInline // used internally by inliner to indicate that a function call should not be inlined; set for OCALLFUNC and OCALLMETH only
+	_, nodeAssigned // is the variable ever assigned to
 )
 
-func (n *Node) Class() Class     { return Class(n.flags.get3(nodeClass)) }
-func (n *Node) Walkdef() uint8   { return n.flags.get2(nodeWalkdef) }
-func (n *Node) Typecheck() uint8 { return n.flags.get2(nodeTypecheck) }
-func (n *Node) Initorder() uint8 { return n.flags.get2(nodeInitorder) }
+// flags2
+const (
+	nodeWalkdef, _   = iota, 1 << iota // tracks state during typecheckdef; 2 == loop detected; two bits
+	_, _                               // second nodeWalkdef bit
+	_, nodeAddrtaken                   // address taken, even if not moved to heap
+	_, nodeImplicit
+	_, nodeIsddd // is the argument variadic
+	_, nodeLocal // type created in this file (see also Type.Local)
+	_, nodeDiag  // already printed error about this
+	_, nodeColas // OAS resulting from :=
+)
 
-func (n *Node) HasBreak() bool              { return n.flags&nodeHasBreak != 0 }
-func (n *Node) IsClosureVar() bool          { return n.flags&nodeIsClosureVar != 0 }
-func (n *Node) NoInline() bool              { return n.flags&nodeNoInline != 0 }
-func (n *Node) IsOutputParamHeapAddr() bool { return n.flags&nodeIsOutputParamHeapAddr != 0 }
-func (n *Node) Assigned() bool              { return n.flags&nodeAssigned != 0 }
-func (n *Node) Addrtaken() bool             { return n.flags&nodeAddrtaken != 0 }
-func (n *Node) Implicit() bool              { return n.flags&nodeImplicit != 0 }
-func (n *Node) Isddd() bool                 { return n.flags&nodeIsddd != 0 }
-func (n *Node) Local() bool                 { return n.flags&nodeLocal != 0 }
-func (n *Node) Diag() bool                  { return n.flags&nodeDiag != 0 }
-func (n *Node) Colas() bool                 { return n.flags&nodeColas != 0 }
-func (n *Node) NonNil() bool                { return n.flags&nodeNonNil != 0 }
-func (n *Node) Noescape() bool              { return n.flags&nodeNoescape != 0 }
-func (n *Node) Bounded() bool               { return n.flags&nodeBounded != 0 }
-func (n *Node) Addable() bool               { return n.flags&nodeAddable != 0 }
-func (n *Node) Used() bool                  { return n.flags&nodeUsed != 0 }
-func (n *Node) HasCall() bool               { return n.flags&nodeHasCall != 0 }
-func (n *Node) Likely() bool                { return n.flags&nodeLikely != 0 }
-func (n *Node) HasVal() bool                { return n.flags&nodeHasVal != 0 }
-func (n *Node) HasOpt() bool                { return n.flags&nodeHasOpt != 0 }
-func (n *Node) Embedded() bool              { return n.flags&nodeEmbedded != 0 }
+// flags3
+const (
+	nodeTypecheck, _ = iota, 1 << iota // tracks state during typechecking; 2 == loop detected; two bits
+	_, _                               // second nodeTypecheck bit
+	_, nodeNonNil                      // guaranteed to be non-nil
+	_, nodeNoescape                    // func arguments do not escape; TODO(rsc): move Noescape to Func struct (see CL 7360)
+	_, nodeBounded                     // bounds check unnecessary
+	_, nodeAddable                     // addressable
+	_, nodeUsed                        // for variable/label declared and not used error
+	_, nodeHasCall                     // expression contains a function call
+)
 
-func (n *Node) SetClass(b Class)     { n.flags.set3(nodeClass, uint8(b)) }
-func (n *Node) SetWalkdef(b uint8)   { n.flags.set2(nodeWalkdef, b) }
-func (n *Node) SetTypecheck(b uint8) { n.flags.set2(nodeTypecheck, b) }
-func (n *Node) SetInitorder(b uint8) { n.flags.set2(nodeInitorder, b) }
+// flags4
+const (
+	nodeInitorder, _ = iota, 1 << iota // tracks state during init1; two bits
+	_, _                               // second nodeInitorder bit
+	_, nodeLikely                      // if statement condition likely
+	_, nodeHasVal                      // node.E contains a Val
+	_, nodeHasOpt                      // node.E contains an Opt
+	_, nodeEmbedded                    // ODCLFIELD embedded type
+)
 
-func (n *Node) SetHasBreak(b bool)              { n.flags.set(nodeHasBreak, b) }
-func (n *Node) SetIsClosureVar(b bool)          { n.flags.set(nodeIsClosureVar, b) }
-func (n *Node) SetNoInline(b bool)              { n.flags.set(nodeNoInline, b) }
-func (n *Node) SetIsOutputParamHeapAddr(b bool) { n.flags.set(nodeIsOutputParamHeapAddr, b) }
-func (n *Node) SetAssigned(b bool)              { n.flags.set(nodeAssigned, b) }
-func (n *Node) SetAddrtaken(b bool)             { n.flags.set(nodeAddrtaken, b) }
-func (n *Node) SetImplicit(b bool)              { n.flags.set(nodeImplicit, b) }
-func (n *Node) SetIsddd(b bool)                 { n.flags.set(nodeIsddd, b) }
-func (n *Node) SetLocal(b bool)                 { n.flags.set(nodeLocal, b) }
-func (n *Node) SetDiag(b bool)                  { n.flags.set(nodeDiag, b) }
-func (n *Node) SetColas(b bool)                 { n.flags.set(nodeColas, b) }
-func (n *Node) SetNonNil(b bool)                { n.flags.set(nodeNonNil, b) }
-func (n *Node) SetNoescape(b bool)              { n.flags.set(nodeNoescape, b) }
-func (n *Node) SetBounded(b bool)               { n.flags.set(nodeBounded, b) }
-func (n *Node) SetAddable(b bool)               { n.flags.set(nodeAddable, b) }
-func (n *Node) SetUsed(b bool)                  { n.flags.set(nodeUsed, b) }
-func (n *Node) SetHasCall(b bool)               { n.flags.set(nodeHasCall, b) }
-func (n *Node) SetLikely(b bool)                { n.flags.set(nodeLikely, b) }
-func (n *Node) SetHasVal(b bool)                { n.flags.set(nodeHasVal, b) }
-func (n *Node) SetHasOpt(b bool)                { n.flags.set(nodeHasOpt, b) }
-func (n *Node) SetEmbedded(b bool)              { n.flags.set(nodeEmbedded, b) }
+func (n *Node) Class() Class     { return Class(n.flags1.get3(nodeClass)) }
+func (n *Node) Walkdef() uint8   { return n.flags2.get2(nodeWalkdef) }
+func (n *Node) Typecheck() uint8 { return n.flags3.get2(nodeTypecheck) }
+func (n *Node) Initorder() uint8 { return n.flags4.get2(nodeInitorder) }
+
+func (n *Node) HasBreak() bool              { return n.flags1&nodeHasBreak != 0 }
+func (n *Node) IsClosureVar() bool          { return n.flags1&nodeIsClosureVar != 0 }
+func (n *Node) NoInline() bool              { return n.flags1&nodeNoInline != 0 }
+func (n *Node) IsOutputParamHeapAddr() bool { return n.flags1&nodeIsOutputParamHeapAddr != 0 }
+func (n *Node) Assigned() bool              { return n.flags1&nodeAssigned != 0 }
+
+func (n *Node) Addrtaken() bool { return n.flags2&nodeAddrtaken != 0 }
+func (n *Node) Implicit() bool  { return n.flags2&nodeImplicit != 0 }
+func (n *Node) Isddd() bool     { return n.flags2&nodeIsddd != 0 }
+func (n *Node) Local() bool     { return n.flags2&nodeLocal != 0 }
+func (n *Node) Diag() bool      { return n.flags2&nodeDiag != 0 }
+func (n *Node) Colas() bool     { return n.flags2&nodeColas != 0 }
+
+func (n *Node) NonNil() bool   { return n.flags3&nodeNonNil != 0 }
+func (n *Node) Noescape() bool { return n.flags3&nodeNoescape != 0 }
+func (n *Node) Bounded() bool  { return n.flags3&nodeBounded != 0 }
+func (n *Node) Addable() bool  { return n.flags3&nodeAddable != 0 }
+func (n *Node) Used() bool     { return n.flags3&nodeUsed != 0 }
+func (n *Node) HasCall() bool  { return n.flags3&nodeHasCall != 0 }
+
+func (n *Node) Likely() bool   { return n.flags4&nodeLikely != 0 }
+func (n *Node) HasVal() bool   { return n.flags4&nodeHasVal != 0 }
+func (n *Node) HasOpt() bool   { return n.flags4&nodeHasOpt != 0 }
+func (n *Node) Embedded() bool { return n.flags4&nodeEmbedded != 0 }
+
+func (n *Node) SetClass(b Class)     { n.flags1.set3(nodeClass, uint8(b)) }
+func (n *Node) SetWalkdef(b uint8)   { n.flags2.set2(nodeWalkdef, b) }
+func (n *Node) SetTypecheck(b uint8) { n.flags3.set2(nodeTypecheck, b) }
+func (n *Node) SetInitorder(b uint8) { n.flags4.set2(nodeInitorder, b) }
+
+func (n *Node) SetHasBreak(b bool)              { n.flags1.set(nodeHasBreak, b) }
+func (n *Node) SetIsClosureVar(b bool)          { n.flags1.set(nodeIsClosureVar, b) }
+func (n *Node) SetNoInline(b bool)              { n.flags1.set(nodeNoInline, b) }
+func (n *Node) SetIsOutputParamHeapAddr(b bool) { n.flags1.set(nodeIsOutputParamHeapAddr, b) }
+func (n *Node) SetAssigned(b bool)              { n.flags1.set(nodeAssigned, b) }
+
+func (n *Node) SetAddrtaken(b bool) { n.flags2.set(nodeAddrtaken, b) }
+func (n *Node) SetImplicit(b bool)  { n.flags2.set(nodeImplicit, b) }
+func (n *Node) SetIsddd(b bool)     { n.flags2.set(nodeIsddd, b) }
+func (n *Node) SetLocal(b bool)     { n.flags2.set(nodeLocal, b) }
+func (n *Node) SetDiag(b bool)      { n.flags2.set(nodeDiag, b) }
+func (n *Node) SetColas(b bool)     { n.flags2.set(nodeColas, b) }
+
+func (n *Node) SetNonNil(b bool)   { n.flags3.set(nodeNonNil, b) }
+func (n *Node) SetNoescape(b bool) { n.flags3.set(nodeNoescape, b) }
+func (n *Node) SetBounded(b bool)  { n.flags3.set(nodeBounded, b) }
+func (n *Node) SetAddable(b bool)  { n.flags3.set(nodeAddable, b) }
+func (n *Node) SetUsed(b bool)     { n.flags3.set(nodeUsed, b) }
+func (n *Node) SetHasCall(b bool)  { n.flags3.set(nodeHasCall, b) }
+
+func (n *Node) SetLikely(b bool)   { n.flags4.set(nodeLikely, b) }
+func (n *Node) SetHasVal(b bool)   { n.flags4.set(nodeHasVal, b) }
+func (n *Node) SetHasOpt(b bool)   { n.flags4.set(nodeHasOpt, b) }
+func (n *Node) SetEmbedded(b bool) { n.flags4.set(nodeEmbedded, b) }
 
 // Val returns the Val for the node.
 func (n *Node) Val() Val {
