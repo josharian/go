@@ -1677,7 +1677,23 @@ func dgcsym(t *types.Type) (lsym *obj.LSym, useGCProg bool, ptrdata int64) {
 func dgcptrmask(t *types.Type) *obj.LSym {
 	ptrmask := make([]byte, (typeptrdata(t)/int64(Widthptr)+7)/8)
 	fillptrmask(t, ptrmask)
-	p := fmt.Sprintf("gcbits.%x", ptrmask)
+	allsame := true
+	if len(ptrmask) > 0 {
+		first := ptrmask[0]
+		for _, b := range ptrmask {
+			if b != first {
+				allsame = false
+				break
+			}
+		}
+	}
+	var p string
+	if len(ptrmask) <= 4 || !allsame || true {
+		p = fmt.Sprintf("gcbits.%x", ptrmask)
+	} else {
+		p = fmt.Sprintf("gcbits.%dx%x", len(ptrmask), ptrmask[0])
+	}
+	// fmt.Println("BITS LEN", len(p))
 
 	sym := Runtimepkg.Lookup(p)
 	lsym := sym.Linksym()
