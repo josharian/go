@@ -1967,9 +1967,20 @@ func callnew(t *types.Type) *Node {
 		yyerror("%v is go:notinheap; heap allocation disallowed", t)
 	}
 	dowidth(t)
-	fn := syslook("newobject")
+	fnname := "newobject"
+	if c := t.SoleComponent(); c != nil {
+		if c.IsString() {
+			fnname = "newstring"
+		}
+	}
+	fn := syslook(fnname)
 	fn = substArgTypes(fn, t)
-	v := mkcall1(fn, types.NewPtr(t), nil, typename(t))
+	var v *Node
+	if fnname == "newobject" {
+		v = mkcall1(fn, types.NewPtr(t), nil, typename(t))
+	} else {
+		v = mkcall1(fn, types.NewPtr(t), nil)
+	}
 	v.SetNonNil(true)
 	return v
 }
