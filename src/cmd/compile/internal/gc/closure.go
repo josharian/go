@@ -514,10 +514,12 @@ func walkpartialcall(n *Node, init *Nodes) *Node {
 
 		tab := nod(OITAB, n.Left, nil)
 		tab = typecheck(tab, Erv)
+		ptr := convnop(convnop(tab, types.Types[TUNSAFEPTR]), types.Bytetype.PtrTo())
+		deref := nod(OAS, nblank, nod(OIND, ptr, nil))
+		deref = typecheck(deref, Etop)
+		deref = walkexpr(deref, init)
 
-		c := nod(OCHECKNIL, tab, nil)
-		c.SetTypecheck(1)
-		init.Append(c)
+		init.Append(deref)
 	}
 
 	typ := partialCallType(n)
