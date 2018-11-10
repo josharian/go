@@ -1198,10 +1198,6 @@ func (s *state) stmt(n *Node) {
 		}
 		s.vars[&memVar] = s.newValue1A(ssa.OpVarLive, types.TypeMem, n.Left, s.mem())
 
-	case OCHECKNIL:
-		p := s.expr(n.Left)
-		s.nilCheck(p)
-
 	default:
 		s.Fatalf("unhandled stmt %v", n.Op)
 	}
