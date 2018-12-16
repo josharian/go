@@ -155,6 +155,9 @@ func bootstrapBuildTools() {
 			srcFile := pathf("%s/%s", src, name)
 			dstFile := pathf("%s/%s", dst, name)
 			text := bootstrapRewriteFile(srcFile)
+			if len(text) == 0 {
+				continue
+			}
 			writefile(text, dstFile, 0)
 		}
 	}
@@ -231,6 +234,7 @@ var ssaRewriteFileSubstring = filepath.FromSlash("src/cmd/compile/internal/ssa/r
 // When unneeded is true archCaps is the rewrite base filename without
 // the "rewrite" prefix or ".go" suffix: AMD64, 386, ARM, ARM64, etc.
 func isUnneededSSARewriteFile(srcFile string) (archCaps string, unneeded bool) {
+	return "", false
 	if !strings.Contains(srcFile, ssaRewriteFileSubstring) {
 		return "", false
 	}
@@ -254,6 +258,7 @@ func isUnneededSSARewriteFile(srcFile string) (archCaps string, unneeded bool) {
 }
 
 func bootstrapRewriteFile(srcFile string) string {
+	// fmt.Println("bootstrapRewriteFile", srcFile)
 	// During bootstrap, generate dummy rewrite files for
 	// irrelevant architectures. We only need to build a bootstrap
 	// binary that works for the current runtime.GOARCH.
@@ -272,6 +277,7 @@ func rewriteBlock%s(b *Block) bool { panic("unused during bootstrap") }
 }
 
 func bootstrapFixImports(srcFile string) string {
+	// fmt.Println("bootstrapFixImports", srcFile)
 	lines := strings.SplitAfter(readfile(srcFile), "\n")
 	inBlock := false
 	for i, line := range lines {
