@@ -17,12 +17,14 @@ import (
 	"flag"
 	"fmt"
 	"go/format"
+	"hash/fnv"
 	"io"
 	"io/ioutil"
 	"log"
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -78,6 +80,27 @@ func (r Rule) parse() (match, cond, result string) {
 		match = normalizeSpaces(match[:i])
 	}
 	return match, cond, result
+}
+
+const nRulesFiles = 5 // TODO: describe
+
+// TODO: doc
+func writePreamble(w *bytes.Buffer, arch arch) {
+	fmt.Fprintf(w, "// Code generated from gen/%s.rules; DO NOT EDIT.\n", arch.name)
+	fmt.Fprintln(w, "// generated with: cd gen; go run *.go")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "package ssa")
+	fmt.Fprintln(w, "import \"fmt\"")
+	fmt.Fprintln(w, "import \"math\"")
+	fmt.Fprintln(w, "import \"cmd/internal/obj\"")
+	fmt.Fprintln(w, "import \"cmd/internal/objabi\"")
+	fmt.Fprintln(w, "import \"cmd/compile/internal/types\"")
+	fmt.Fprintln(w, "var _ = fmt.Println   // in case not otherwise used")
+	fmt.Fprintln(w, "var _ = math.MinInt8  // in case not otherwise used")
+	fmt.Fprintln(w, "var _ = obj.ANOP      // in case not otherwise used")
+	fmt.Fprintln(w, "var _ = objabi.GOROOT // in case not otherwise used")
+	fmt.Fprintln(w, "var _ = types.TypeMem // in case not otherwise used")
+	fmt.Fprintln(w)
 }
 
 func genRules(arch arch) {
@@ -156,21 +179,7 @@ func genRules(arch arch) {
 
 	// Start output buffer, write header.
 	w := new(bytes.Buffer)
-	fmt.Fprintf(w, "// Code generated from gen/%s.rules; DO NOT EDIT.\n", arch.name)
-	fmt.Fprintln(w, "// generated with: cd gen; go run *.go")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "package ssa")
-	fmt.Fprintln(w, "import \"fmt\"")
-	fmt.Fprintln(w, "import \"math\"")
-	fmt.Fprintln(w, "import \"cmd/internal/obj\"")
-	fmt.Fprintln(w, "import \"cmd/internal/objabi\"")
-	fmt.Fprintln(w, "import \"cmd/compile/internal/types\"")
-	fmt.Fprintln(w, "var _ = fmt.Println   // in case not otherwise used")
-	fmt.Fprintln(w, "var _ = math.MinInt8  // in case not otherwise used")
-	fmt.Fprintln(w, "var _ = obj.ANOP      // in case not otherwise used")
-	fmt.Fprintln(w, "var _ = objabi.GOROOT // in case not otherwise used")
-	fmt.Fprintln(w, "var _ = types.TypeMem // in case not otherwise used")
-	fmt.Fprintln(w)
+	writePreamble(w, arch)
 
 	const chunkSize = 10
 	// Main rewrite routine is a switch on v.Op.
@@ -190,6 +199,12 @@ func genRules(arch arch) {
 	fmt.Fprintf(w, "}\n")
 	fmt.Fprintf(w, "return false\n")
 	fmt.Fprintf(w, "}\n")
+
+	var ww [nRulesFiles]*bytes.Buffer
+	for i := range ww {
+		ww[i] = new(bytes.Buffer)
+		writePreamble(ww[i], arch)
+	}
 
 	// Generate a routine per op. Note that we don't make one giant routine
 	// because it is too big for some compilers.
@@ -241,6 +256,15 @@ func genRules(arch arch) {
 			hasconfig := strings.Contains(body, "config.") || strings.Contains(body, "config)")
 			hasfe := strings.Contains(body, "fe.")
 			hastyps := strings.Contains(body, "typ.")
+
+			// Decide while file to put it in.
+			// Use a hash for stability.
+			// TODO: explain more
+
+			h := fnv.New32()
+			io.WriteString(h, op)
+			w := ww[h.Sum32()%uint32(len(ww))]
+
 			fmt.Fprintf(w, "func rewriteValue%s_%s_%d(v *Value) bool {\n", arch.name, op, chunk)
 			if hasb || hasconfig || hasfe || hastyps {
 				fmt.Fprintln(w, "b := v.Block")
@@ -371,6 +395,13 @@ func genRules(arch arch) {
 	fmt.Fprintf(w, "return false\n")
 	fmt.Fprintf(w, "}\n")
 
+	gofmtPrintTo("../rewrite"+arch.name+".go", w)
+	for i := range ww {
+		gofmtPrintTo("../rewrite"+arch.name+"_"+strconv.Itoa(i)+".go", ww[i])
+	}
+}
+
+func gofmtPrintTo(path string, w *bytes.Buffer) {
 	// gofmt result
 	b := w.Bytes()
 	src, err := format.Source(b)
@@ -380,7 +411,7 @@ func genRules(arch arch) {
 	}
 
 	// Write to file
-	err = ioutil.WriteFile("../rewrite"+arch.name+".go", src, 0666)
+	err = ioutil.WriteFile(path, src, 0666)
 	if err != nil {
 		log.Fatalf("can't write output: %v\n", err)
 	}
