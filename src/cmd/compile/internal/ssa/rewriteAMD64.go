@@ -20,24 +20,7 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64ADCQ:
 		return rewriteValueAMD64_OpAMD64ADCQ_0(v)
 	case OpAMD64ADCQconst:
-		// match: (ADCQconst x [c] (FlagEQ))
-		// cond:
-		// result: (ADDQconstcarry x [c])
-		for {
-			c := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpAMD64FlagEQ {
-				break
-			}
-			v.reset(OpAMD64ADDQconstcarry)
-			v.AuxInt = c
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64ADCQconst_0(v)
 	case OpAMD64ADDL:
 		return rewriteValueAMD64_OpAMD64ADDL_0(v) || rewriteValueAMD64_OpAMD64ADDL_1(v) || rewriteValueAMD64_OpAMD64ADDL_2(v)
 	case OpAMD64ADDLconst:
@@ -223,201 +206,25 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64CMPWload:
 		return rewriteValueAMD64_OpAMD64CMPWload_0(v)
 	case OpAMD64CMPXCHGLlock:
-		// match: (CMPXCHGLlock [off1] {sym} (ADDQconst [off2] ptr) old new_ mem)
-		// cond: is32Bit(off1+off2)
-		// result: (CMPXCHGLlock [off1+off2] {sym} ptr old new_ mem)
-		for {
-			off1 := v.AuxInt
-			sym := v.Aux
-			_ = v.Args[3]
-			v_0 := v.Args[0]
-			if v_0.Op != OpAMD64ADDQconst {
-				break
-			}
-			off2 := v_0.AuxInt
-			ptr := v_0.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			if !(is32Bit(off1 + off2)) {
-				break
-			}
-			v.reset(OpAMD64CMPXCHGLlock)
-			v.AuxInt = off1 + off2
-			v.Aux = sym
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64CMPXCHGLlock_0(v)
 	case OpAMD64CMPXCHGQlock:
-		// match: (CMPXCHGQlock [off1] {sym} (ADDQconst [off2] ptr) old new_ mem)
-		// cond: is32Bit(off1+off2)
-		// result: (CMPXCHGQlock [off1+off2] {sym} ptr old new_ mem)
-		for {
-			off1 := v.AuxInt
-			sym := v.Aux
-			_ = v.Args[3]
-			v_0 := v.Args[0]
-			if v_0.Op != OpAMD64ADDQconst {
-				break
-			}
-			off2 := v_0.AuxInt
-			ptr := v_0.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			if !(is32Bit(off1 + off2)) {
-				break
-			}
-			v.reset(OpAMD64CMPXCHGQlock)
-			v.AuxInt = off1 + off2
-			v.Aux = sym
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64CMPXCHGQlock_0(v)
 	case OpAMD64DIVSD:
-		// match: (DIVSD x l:(MOVSDload [off] {sym} ptr mem))
-		// cond: canMergeLoadClobber(v, l, x) && clobber(l)
-		// result: (DIVSDload x [off] {sym} ptr mem)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			l := v.Args[1]
-			if l.Op != OpAMD64MOVSDload {
-				break
-			}
-			off := l.AuxInt
-			sym := l.Aux
-			_ = l.Args[1]
-			ptr := l.Args[0]
-			mem := l.Args[1]
-			if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
-				break
-			}
-			v.reset(OpAMD64DIVSDload)
-			v.AuxInt = off
-			v.Aux = sym
-			v.AddArg(x)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64DIVSD_0(v)
 	case OpAMD64DIVSDload:
 		return rewriteValueAMD64_OpAMD64DIVSDload_0(v)
 	case OpAMD64DIVSS:
-		// match: (DIVSS x l:(MOVSSload [off] {sym} ptr mem))
-		// cond: canMergeLoadClobber(v, l, x) && clobber(l)
-		// result: (DIVSSload x [off] {sym} ptr mem)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			l := v.Args[1]
-			if l.Op != OpAMD64MOVSSload {
-				break
-			}
-			off := l.AuxInt
-			sym := l.Aux
-			_ = l.Args[1]
-			ptr := l.Args[0]
-			mem := l.Args[1]
-			if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
-				break
-			}
-			v.reset(OpAMD64DIVSSload)
-			v.AuxInt = off
-			v.Aux = sym
-			v.AddArg(x)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64DIVSS_0(v)
 	case OpAMD64DIVSSload:
 		return rewriteValueAMD64_OpAMD64DIVSSload_0(v)
 	case OpAMD64HMULL:
-		// match: (HMULL x y)
-		// cond: !x.rematerializeable() && y.rematerializeable()
-		// result: (HMULL y x)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			if !(!x.rematerializeable() && y.rematerializeable()) {
-				break
-			}
-			v.reset(OpAMD64HMULL)
-			v.AddArg(y)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64HMULL_0(v)
 	case OpAMD64HMULLU:
-		// match: (HMULLU x y)
-		// cond: !x.rematerializeable() && y.rematerializeable()
-		// result: (HMULLU y x)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			if !(!x.rematerializeable() && y.rematerializeable()) {
-				break
-			}
-			v.reset(OpAMD64HMULLU)
-			v.AddArg(y)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64HMULLU_0(v)
 	case OpAMD64HMULQ:
-		// match: (HMULQ x y)
-		// cond: !x.rematerializeable() && y.rematerializeable()
-		// result: (HMULQ y x)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			if !(!x.rematerializeable() && y.rematerializeable()) {
-				break
-			}
-			v.reset(OpAMD64HMULQ)
-			v.AddArg(y)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64HMULQ_0(v)
 	case OpAMD64HMULQU:
-		// match: (HMULQU x y)
-		// cond: !x.rematerializeable() && y.rematerializeable()
-		// result: (HMULQU y x)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			if !(!x.rematerializeable() && y.rematerializeable()) {
-				break
-			}
-			v.reset(OpAMD64HMULQU)
-			v.AddArg(y)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64HMULQU_0(v)
 	case OpAMD64LEAL:
 		return rewriteValueAMD64_OpAMD64LEAL_0(v)
 	case OpAMD64LEAL1:
@@ -465,61 +272,9 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64MOVLatomicload:
 		return rewriteValueAMD64_OpAMD64MOVLatomicload_0(v)
 	case OpAMD64MOVLf2i:
-		b := v.Block
-		_ = b
-		// match: (MOVLf2i <t> (Arg <u> [off] {sym}))
-		// cond: t.Size() == u.Size()
-		// result: @b.Func.Entry (Arg <t> [off] {sym})
-		for {
-			t := v.Type
-			v_0 := v.Args[0]
-			if v_0.Op != OpArg {
-				break
-			}
-			u := v_0.Type
-			off := v_0.AuxInt
-			sym := v_0.Aux
-			if !(t.Size() == u.Size()) {
-				break
-			}
-			b = b.Func.Entry
-			v0 := b.NewValue0(v.Pos, OpArg, t)
-			v.reset(OpCopy)
-			v.AddArg(v0)
-			v0.AuxInt = off
-			v0.Aux = sym
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64MOVLf2i_0(v)
 	case OpAMD64MOVLi2f:
-		b := v.Block
-		_ = b
-		// match: (MOVLi2f <t> (Arg <u> [off] {sym}))
-		// cond: t.Size() == u.Size()
-		// result: @b.Func.Entry (Arg <t> [off] {sym})
-		for {
-			t := v.Type
-			v_0 := v.Args[0]
-			if v_0.Op != OpArg {
-				break
-			}
-			u := v_0.Type
-			off := v_0.AuxInt
-			sym := v_0.Aux
-			if !(t.Size() == u.Size()) {
-				break
-			}
-			b = b.Func.Entry
-			v0 := b.NewValue0(v.Pos, OpArg, t)
-			v.reset(OpCopy)
-			v.AddArg(v0)
-			v0.AuxInt = off
-			v0.Aux = sym
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64MOVLi2f_0(v)
 	case OpAMD64MOVLload:
 		return rewriteValueAMD64_OpAMD64MOVLload_0(v) || rewriteValueAMD64_OpAMD64MOVLload_1(v)
 	case OpAMD64MOVLloadidx1:
@@ -549,61 +304,9 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64MOVQatomicload:
 		return rewriteValueAMD64_OpAMD64MOVQatomicload_0(v)
 	case OpAMD64MOVQf2i:
-		b := v.Block
-		_ = b
-		// match: (MOVQf2i <t> (Arg <u> [off] {sym}))
-		// cond: t.Size() == u.Size()
-		// result: @b.Func.Entry (Arg <t> [off] {sym})
-		for {
-			t := v.Type
-			v_0 := v.Args[0]
-			if v_0.Op != OpArg {
-				break
-			}
-			u := v_0.Type
-			off := v_0.AuxInt
-			sym := v_0.Aux
-			if !(t.Size() == u.Size()) {
-				break
-			}
-			b = b.Func.Entry
-			v0 := b.NewValue0(v.Pos, OpArg, t)
-			v.reset(OpCopy)
-			v.AddArg(v0)
-			v0.AuxInt = off
-			v0.Aux = sym
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64MOVQf2i_0(v)
 	case OpAMD64MOVQi2f:
-		b := v.Block
-		_ = b
-		// match: (MOVQi2f <t> (Arg <u> [off] {sym}))
-		// cond: t.Size() == u.Size()
-		// result: @b.Func.Entry (Arg <t> [off] {sym})
-		for {
-			t := v.Type
-			v_0 := v.Args[0]
-			if v_0.Op != OpArg {
-				break
-			}
-			u := v_0.Type
-			off := v_0.AuxInt
-			sym := v_0.Aux
-			if !(t.Size() == u.Size()) {
-				break
-			}
-			b = b.Func.Entry
-			v0 := b.NewValue0(v.Pos, OpArg, t)
-			v.reset(OpCopy)
-			v.AddArg(v0)
-			v0.AuxInt = off
-			v0.Aux = sym
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64MOVQi2f_0(v)
 	case OpAMD64MOVQload:
 		return rewriteValueAMD64_OpAMD64MOVQload_0(v)
 	case OpAMD64MOVQloadidx1:
@@ -691,37 +394,9 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64NEGQ:
 		return rewriteValueAMD64_OpAMD64NEGQ_0(v)
 	case OpAMD64NOTL:
-		// match: (NOTL (MOVLconst [c]))
-		// cond:
-		// result: (MOVLconst [^c])
-		for {
-			v_0 := v.Args[0]
-			if v_0.Op != OpAMD64MOVLconst {
-				break
-			}
-			c := v_0.AuxInt
-			v.reset(OpAMD64MOVLconst)
-			v.AuxInt = ^c
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64NOTL_0(v)
 	case OpAMD64NOTQ:
-		// match: (NOTQ (MOVQconst [c]))
-		// cond:
-		// result: (MOVQconst [^c])
-		for {
-			v_0 := v.Args[0]
-			if v_0.Op != OpAMD64MOVQconst {
-				break
-			}
-			c := v_0.AuxInt
-			v.reset(OpAMD64MOVQconst)
-			v.AuxInt = ^c
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64NOTQ_0(v)
 	case OpAMD64ORL:
 		return rewriteValueAMD64_OpAMD64ORL_0(v) || rewriteValueAMD64_OpAMD64ORL_1(v) || rewriteValueAMD64_OpAMD64ORL_2(v) || rewriteValueAMD64_OpAMD64ORL_3(v) || rewriteValueAMD64_OpAMD64ORL_4(v) || rewriteValueAMD64_OpAMD64ORL_5(v) || rewriteValueAMD64_OpAMD64ORL_6(v) || rewriteValueAMD64_OpAMD64ORL_7(v) || rewriteValueAMD64_OpAMD64ORL_8(v) || rewriteValueAMD64_OpAMD64ORL_9(v) || rewriteValueAMD64_OpAMD64ORL_10(v) || rewriteValueAMD64_OpAMD64ORL_11(v) || rewriteValueAMD64_OpAMD64ORL_12(v) || rewriteValueAMD64_OpAMD64ORL_13(v)
 	case OpAMD64ORLconst:
@@ -789,24 +464,7 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64SBBQcarrymask:
 		return rewriteValueAMD64_OpAMD64SBBQcarrymask_0(v)
 	case OpAMD64SBBQconst:
-		// match: (SBBQconst x [c] (FlagEQ))
-		// cond:
-		// result: (SUBQconstborrow x [c])
-		for {
-			c := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpAMD64FlagEQ {
-				break
-			}
-			v.reset(OpAMD64SUBQconstborrow)
-			v.AuxInt = c
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SBBQconst_0(v)
 	case OpAMD64SETA:
 		return rewriteValueAMD64_OpAMD64SETA_0(v)
 	case OpAMD64SETAE:
@@ -858,21 +516,7 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64SHRB:
 		return rewriteValueAMD64_OpAMD64SHRB_0(v)
 	case OpAMD64SHRBconst:
-		// match: (SHRBconst x [0])
-		// cond:
-		// result: x
-		for {
-			if v.AuxInt != 0 {
-				break
-			}
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SHRBconst_0(v)
 	case OpAMD64SHRL:
 		return rewriteValueAMD64_OpAMD64SHRL_0(v)
 	case OpAMD64SHRLconst:
@@ -884,21 +528,7 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64SHRW:
 		return rewriteValueAMD64_OpAMD64SHRW_0(v)
 	case OpAMD64SHRWconst:
-		// match: (SHRWconst x [0])
-		// cond:
-		// result: x
-		for {
-			if v.AuxInt != 0 {
-				break
-			}
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SHRWconst_0(v)
 	case OpAMD64SUBL:
 		return rewriteValueAMD64_OpAMD64SUBL_0(v)
 	case OpAMD64SUBLconst:
@@ -910,27 +540,7 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64SUBQ:
 		return rewriteValueAMD64_OpAMD64SUBQ_0(v)
 	case OpAMD64SUBQborrow:
-		// match: (SUBQborrow x (MOVQconst [c]))
-		// cond: is32Bit(c)
-		// result: (SUBQconstborrow x [c])
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpAMD64MOVQconst {
-				break
-			}
-			c := v_1.AuxInt
-			if !(is32Bit(c)) {
-				break
-			}
-			v.reset(OpAMD64SUBQconstborrow)
-			v.AuxInt = c
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SUBQborrow_0(v)
 	case OpAMD64SUBQconst:
 		return rewriteValueAMD64_OpAMD64SUBQconst_0(v)
 	case OpAMD64SUBQload:
@@ -938,209 +548,33 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64SUBQmodify:
 		return rewriteValueAMD64_OpAMD64SUBQmodify_0(v)
 	case OpAMD64SUBSD:
-		// match: (SUBSD x l:(MOVSDload [off] {sym} ptr mem))
-		// cond: canMergeLoadClobber(v, l, x) && clobber(l)
-		// result: (SUBSDload x [off] {sym} ptr mem)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			l := v.Args[1]
-			if l.Op != OpAMD64MOVSDload {
-				break
-			}
-			off := l.AuxInt
-			sym := l.Aux
-			_ = l.Args[1]
-			ptr := l.Args[0]
-			mem := l.Args[1]
-			if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
-				break
-			}
-			v.reset(OpAMD64SUBSDload)
-			v.AuxInt = off
-			v.Aux = sym
-			v.AddArg(x)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SUBSD_0(v)
 	case OpAMD64SUBSDload:
 		return rewriteValueAMD64_OpAMD64SUBSDload_0(v)
 	case OpAMD64SUBSS:
-		// match: (SUBSS x l:(MOVSSload [off] {sym} ptr mem))
-		// cond: canMergeLoadClobber(v, l, x) && clobber(l)
-		// result: (SUBSSload x [off] {sym} ptr mem)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			l := v.Args[1]
-			if l.Op != OpAMD64MOVSSload {
-				break
-			}
-			off := l.AuxInt
-			sym := l.Aux
-			_ = l.Args[1]
-			ptr := l.Args[0]
-			mem := l.Args[1]
-			if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
-				break
-			}
-			v.reset(OpAMD64SUBSSload)
-			v.AuxInt = off
-			v.Aux = sym
-			v.AddArg(x)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64SUBSS_0(v)
 	case OpAMD64SUBSSload:
 		return rewriteValueAMD64_OpAMD64SUBSSload_0(v)
 	case OpAMD64TESTB:
 		return rewriteValueAMD64_OpAMD64TESTB_0(v)
 	case OpAMD64TESTBconst:
-		// match: (TESTBconst [-1] x)
-		// cond: x.Op != OpAMD64MOVLconst
-		// result: (TESTB x x)
-		for {
-			if v.AuxInt != -1 {
-				break
-			}
-			x := v.Args[0]
-			if !(x.Op != OpAMD64MOVLconst) {
-				break
-			}
-			v.reset(OpAMD64TESTB)
-			v.AddArg(x)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64TESTBconst_0(v)
 	case OpAMD64TESTL:
 		return rewriteValueAMD64_OpAMD64TESTL_0(v)
 	case OpAMD64TESTLconst:
-		// match: (TESTLconst [-1] x)
-		// cond: x.Op != OpAMD64MOVLconst
-		// result: (TESTL x x)
-		for {
-			if v.AuxInt != -1 {
-				break
-			}
-			x := v.Args[0]
-			if !(x.Op != OpAMD64MOVLconst) {
-				break
-			}
-			v.reset(OpAMD64TESTL)
-			v.AddArg(x)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64TESTLconst_0(v)
 	case OpAMD64TESTQ:
 		return rewriteValueAMD64_OpAMD64TESTQ_0(v)
 	case OpAMD64TESTQconst:
-		// match: (TESTQconst [-1] x)
-		// cond: x.Op != OpAMD64MOVQconst
-		// result: (TESTQ x x)
-		for {
-			if v.AuxInt != -1 {
-				break
-			}
-			x := v.Args[0]
-			if !(x.Op != OpAMD64MOVQconst) {
-				break
-			}
-			v.reset(OpAMD64TESTQ)
-			v.AddArg(x)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64TESTQconst_0(v)
 	case OpAMD64TESTW:
 		return rewriteValueAMD64_OpAMD64TESTW_0(v)
 	case OpAMD64TESTWconst:
-		// match: (TESTWconst [-1] x)
-		// cond: x.Op != OpAMD64MOVLconst
-		// result: (TESTW x x)
-		for {
-			if v.AuxInt != -1 {
-				break
-			}
-			x := v.Args[0]
-			if !(x.Op != OpAMD64MOVLconst) {
-				break
-			}
-			v.reset(OpAMD64TESTW)
-			v.AddArg(x)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64TESTWconst_0(v)
 	case OpAMD64XADDLlock:
-		// match: (XADDLlock [off1] {sym} val (ADDQconst [off2] ptr) mem)
-		// cond: is32Bit(off1+off2)
-		// result: (XADDLlock [off1+off2] {sym} val ptr mem)
-		for {
-			off1 := v.AuxInt
-			sym := v.Aux
-			_ = v.Args[2]
-			val := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpAMD64ADDQconst {
-				break
-			}
-			off2 := v_1.AuxInt
-			ptr := v_1.Args[0]
-			mem := v.Args[2]
-			if !(is32Bit(off1 + off2)) {
-				break
-			}
-			v.reset(OpAMD64XADDLlock)
-			v.AuxInt = off1 + off2
-			v.Aux = sym
-			v.AddArg(val)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64XADDLlock_0(v)
 	case OpAMD64XADDQlock:
-		// match: (XADDQlock [off1] {sym} val (ADDQconst [off2] ptr) mem)
-		// cond: is32Bit(off1+off2)
-		// result: (XADDQlock [off1+off2] {sym} val ptr mem)
-		for {
-			off1 := v.AuxInt
-			sym := v.Aux
-			_ = v.Args[2]
-			val := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpAMD64ADDQconst {
-				break
-			}
-			off2 := v_1.AuxInt
-			ptr := v_1.Args[0]
-			mem := v.Args[2]
-			if !(is32Bit(off1 + off2)) {
-				break
-			}
-			v.reset(OpAMD64XADDQlock)
-			v.AuxInt = off1 + off2
-			v.Aux = sym
-			v.AddArg(val)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueAMD64_OpAMD64XADDQlock_0(v)
 	case OpAMD64XCHGL:
 		return rewriteValueAMD64_OpAMD64XCHGL_0(v)
 	case OpAMD64XCHGQ:
@@ -1166,1762 +600,239 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpAMD64XORQmodify:
 		return rewriteValueAMD64_OpAMD64XORQmodify_0(v)
 	case OpAdd16:
-		// match: (Add16 x y)
-		// cond:
-		// result: (ADDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd16_0(v)
 	case OpAdd32:
-		// match: (Add32 x y)
-		// cond:
-		// result: (ADDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd32_0(v)
 	case OpAdd32F:
-		// match: (Add32F x y)
-		// cond:
-		// result: (ADDSS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDSS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd32F_0(v)
 	case OpAdd64:
-		// match: (Add64 x y)
-		// cond:
-		// result: (ADDQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd64_0(v)
 	case OpAdd64F:
-		// match: (Add64F x y)
-		// cond:
-		// result: (ADDSD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDSD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd64F_0(v)
 	case OpAdd8:
-		// match: (Add8 x y)
-		// cond:
-		// result: (ADDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ADDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAdd8_0(v)
 	case OpAddPtr:
 		return rewriteValueAMD64_OpAddPtr_0(v)
 	case OpAddr:
 		return rewriteValueAMD64_OpAddr_0(v)
 	case OpAnd16:
-		// match: (And16 x y)
-		// cond:
-		// result: (ANDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ANDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAnd16_0(v)
 	case OpAnd32:
-		// match: (And32 x y)
-		// cond:
-		// result: (ANDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ANDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAnd32_0(v)
 	case OpAnd64:
-		// match: (And64 x y)
-		// cond:
-		// result: (ANDQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ANDQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAnd64_0(v)
 	case OpAnd8:
-		// match: (And8 x y)
-		// cond:
-		// result: (ANDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ANDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAnd8_0(v)
 	case OpAndB:
-		// match: (AndB x y)
-		// cond:
-		// result: (ANDL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ANDL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAndB_0(v)
 	case OpAtomicAdd32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicAdd32 ptr val mem)
-		// cond:
-		// result: (AddTupleFirst32 val (XADDLlock val ptr mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64AddTupleFirst32)
-			v.AddArg(val)
-			v0 := b.NewValue0(v.Pos, OpAMD64XADDLlock, types.NewTuple(typ.UInt32, types.TypeMem))
-			v0.AddArg(val)
-			v0.AddArg(ptr)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicAdd32_0(v)
 	case OpAtomicAdd64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicAdd64 ptr val mem)
-		// cond:
-		// result: (AddTupleFirst64 val (XADDQlock val ptr mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64AddTupleFirst64)
-			v.AddArg(val)
-			v0 := b.NewValue0(v.Pos, OpAMD64XADDQlock, types.NewTuple(typ.UInt64, types.TypeMem))
-			v0.AddArg(val)
-			v0.AddArg(ptr)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicAdd64_0(v)
 	case OpAtomicAnd8:
-		// match: (AtomicAnd8 ptr val mem)
-		// cond:
-		// result: (ANDBlock ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64ANDBlock)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicAnd8_0(v)
 	case OpAtomicCompareAndSwap32:
-		// match: (AtomicCompareAndSwap32 ptr old new_ mem)
-		// cond:
-		// result: (CMPXCHGLlock ptr old new_ mem)
-		for {
-			_ = v.Args[3]
-			ptr := v.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			v.reset(OpAMD64CMPXCHGLlock)
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicCompareAndSwap32_0(v)
 	case OpAtomicCompareAndSwap64:
-		// match: (AtomicCompareAndSwap64 ptr old new_ mem)
-		// cond:
-		// result: (CMPXCHGQlock ptr old new_ mem)
-		for {
-			_ = v.Args[3]
-			ptr := v.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			v.reset(OpAMD64CMPXCHGQlock)
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicCompareAndSwap64_0(v)
 	case OpAtomicExchange32:
-		// match: (AtomicExchange32 ptr val mem)
-		// cond:
-		// result: (XCHGL val ptr mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64XCHGL)
-			v.AddArg(val)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicExchange32_0(v)
 	case OpAtomicExchange64:
-		// match: (AtomicExchange64 ptr val mem)
-		// cond:
-		// result: (XCHGQ val ptr mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64XCHGQ)
-			v.AddArg(val)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicExchange64_0(v)
 	case OpAtomicLoad32:
-		// match: (AtomicLoad32 ptr mem)
-		// cond:
-		// result: (MOVLatomicload ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpAMD64MOVLatomicload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicLoad32_0(v)
 	case OpAtomicLoad64:
-		// match: (AtomicLoad64 ptr mem)
-		// cond:
-		// result: (MOVQatomicload ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpAMD64MOVQatomicload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicLoad64_0(v)
 	case OpAtomicLoadPtr:
 		return rewriteValueAMD64_OpAtomicLoadPtr_0(v)
 	case OpAtomicOr8:
-		// match: (AtomicOr8 ptr val mem)
-		// cond:
-		// result: (ORBlock ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64ORBlock)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicOr8_0(v)
 	case OpAtomicStore32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicStore32 ptr val mem)
-		// cond:
-		// result: (Select1 (XCHGL <types.NewTuple(typ.UInt32,types.TypeMem)> val ptr mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64XCHGL, types.NewTuple(typ.UInt32, types.TypeMem))
-			v0.AddArg(val)
-			v0.AddArg(ptr)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicStore32_0(v)
 	case OpAtomicStore64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicStore64 ptr val mem)
-		// cond:
-		// result: (Select1 (XCHGQ <types.NewTuple(typ.UInt64,types.TypeMem)> val ptr mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64XCHGQ, types.NewTuple(typ.UInt64, types.TypeMem))
-			v0.AddArg(val)
-			v0.AddArg(ptr)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAtomicStore64_0(v)
 	case OpAtomicStorePtrNoWB:
 		return rewriteValueAMD64_OpAtomicStorePtrNoWB_0(v)
 	case OpAvg64u:
-		// match: (Avg64u x y)
-		// cond:
-		// result: (AVGQU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64AVGQU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpAvg64u_0(v)
 	case OpBitLen16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (BitLen16 x)
-		// cond:
-		// result: (BSRL (LEAL1 <typ.UInt32> [1] (MOVWQZX <typ.UInt32> x) (MOVWQZX <typ.UInt32> x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSRL)
-			v0 := b.NewValue0(v.Pos, OpAMD64LEAL1, typ.UInt32)
-			v0.AuxInt = 1
-			v1 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
-			v2.AddArg(x)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBitLen16_0(v)
 	case OpBitLen32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (BitLen32 x)
-		// cond:
-		// result: (Select0 (BSRQ (LEAQ1 <typ.UInt64> [1] (MOVLQZX <typ.UInt64> x) (MOVLQZX <typ.UInt64> x))))
-		for {
-			x := v.Args[0]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v1 := b.NewValue0(v.Pos, OpAMD64LEAQ1, typ.UInt64)
-			v1.AuxInt = 1
-			v2 := b.NewValue0(v.Pos, OpAMD64MOVLQZX, typ.UInt64)
-			v2.AddArg(x)
-			v1.AddArg(v2)
-			v3 := b.NewValue0(v.Pos, OpAMD64MOVLQZX, typ.UInt64)
-			v3.AddArg(x)
-			v1.AddArg(v3)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBitLen32_0(v)
 	case OpBitLen64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (BitLen64 <t> x)
-		// cond:
-		// result: (ADDQconst [1] (CMOVQEQ <t> (Select0 <t> (BSRQ x)) (MOVQconst <t> [-1]) (Select1 <types.TypeFlags> (BSRQ x))))
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpAMD64ADDQconst)
-			v.AuxInt = 1
-			v0 := b.NewValue0(v.Pos, OpAMD64CMOVQEQ, t)
-			v1 := b.NewValue0(v.Pos, OpSelect0, t)
-			v2 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v2.AddArg(x)
-			v1.AddArg(v2)
-			v0.AddArg(v1)
-			v3 := b.NewValue0(v.Pos, OpAMD64MOVQconst, t)
-			v3.AuxInt = -1
-			v0.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpSelect1, types.TypeFlags)
-			v5 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v5.AddArg(x)
-			v4.AddArg(v5)
-			v0.AddArg(v4)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBitLen64_0(v)
 	case OpBitLen8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (BitLen8 x)
-		// cond:
-		// result: (BSRL (LEAL1 <typ.UInt32> [1] (MOVBQZX <typ.UInt32> x) (MOVBQZX <typ.UInt32> x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSRL)
-			v0 := b.NewValue0(v.Pos, OpAMD64LEAL1, typ.UInt32)
-			v0.AuxInt = 1
-			v1 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
-			v2.AddArg(x)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBitLen8_0(v)
 	case OpBswap32:
-		// match: (Bswap32 x)
-		// cond:
-		// result: (BSWAPL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSWAPL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBswap32_0(v)
 	case OpBswap64:
-		// match: (Bswap64 x)
-		// cond:
-		// result: (BSWAPQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSWAPQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpBswap64_0(v)
 	case OpCeil:
-		// match: (Ceil x)
-		// cond:
-		// result: (ROUNDSD [2] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64ROUNDSD)
-			v.AuxInt = 2
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCeil_0(v)
 	case OpClosureCall:
-		// match: (ClosureCall [argwid] entry closure mem)
-		// cond:
-		// result: (CALLclosure [argwid] entry closure mem)
-		for {
-			argwid := v.AuxInt
-			_ = v.Args[2]
-			entry := v.Args[0]
-			closure := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64CALLclosure)
-			v.AuxInt = argwid
-			v.AddArg(entry)
-			v.AddArg(closure)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpClosureCall_0(v)
 	case OpCom16:
-		// match: (Com16 x)
-		// cond:
-		// result: (NOTL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NOTL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCom16_0(v)
 	case OpCom32:
-		// match: (Com32 x)
-		// cond:
-		// result: (NOTL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NOTL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCom32_0(v)
 	case OpCom64:
-		// match: (Com64 x)
-		// cond:
-		// result: (NOTQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NOTQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCom64_0(v)
 	case OpCom8:
-		// match: (Com8 x)
-		// cond:
-		// result: (NOTL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NOTL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCom8_0(v)
 	case OpCondSelect:
 		return rewriteValueAMD64_OpCondSelect_0(v) || rewriteValueAMD64_OpCondSelect_1(v) || rewriteValueAMD64_OpCondSelect_2(v) || rewriteValueAMD64_OpCondSelect_3(v) || rewriteValueAMD64_OpCondSelect_4(v)
 	case OpConst16:
-		// match: (Const16 [val])
-		// cond:
-		// result: (MOVLconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVLconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst16_0(v)
 	case OpConst32:
-		// match: (Const32 [val])
-		// cond:
-		// result: (MOVLconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVLconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst32_0(v)
 	case OpConst32F:
-		// match: (Const32F [val])
-		// cond:
-		// result: (MOVSSconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVSSconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst32F_0(v)
 	case OpConst64:
-		// match: (Const64 [val])
-		// cond:
-		// result: (MOVQconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVQconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst64_0(v)
 	case OpConst64F:
-		// match: (Const64F [val])
-		// cond:
-		// result: (MOVSDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVSDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst64F_0(v)
 	case OpConst8:
-		// match: (Const8 [val])
-		// cond:
-		// result: (MOVLconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpAMD64MOVLconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueAMD64_OpConst8_0(v)
 	case OpConstBool:
-		// match: (ConstBool [b])
-		// cond:
-		// result: (MOVLconst [b])
-		for {
-			b := v.AuxInt
-			v.reset(OpAMD64MOVLconst)
-			v.AuxInt = b
-			return true
-		}
-
+		return rewriteValueAMD64_OpConstBool_0(v)
 	case OpConstNil:
 		return rewriteValueAMD64_OpConstNil_0(v)
 	case OpCtz16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz16 x)
-		// cond:
-		// result: (BSFL (BTSLconst <typ.UInt32> [16] x))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSFL)
-			v0 := b.NewValue0(v.Pos, OpAMD64BTSLconst, typ.UInt32)
-			v0.AuxInt = 16
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz16_0(v)
 	case OpCtz16NonZero:
-		// match: (Ctz16NonZero x)
-		// cond:
-		// result: (BSFL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSFL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz16NonZero_0(v)
 	case OpCtz32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz32 x)
-		// cond:
-		// result: (Select0 (BSFQ (BTSQconst <typ.UInt64> [32] x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v1 := b.NewValue0(v.Pos, OpAMD64BTSQconst, typ.UInt64)
-			v1.AuxInt = 32
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz32_0(v)
 	case OpCtz32NonZero:
-		// match: (Ctz32NonZero x)
-		// cond:
-		// result: (BSFL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSFL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz32NonZero_0(v)
 	case OpCtz64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz64 <t> x)
-		// cond:
-		// result: (CMOVQEQ (Select0 <t> (BSFQ x)) (MOVQconst <t> [64]) (Select1 <types.TypeFlags> (BSFQ x)))
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpAMD64CMOVQEQ)
-			v0 := b.NewValue0(v.Pos, OpSelect0, t)
-			v1 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			v2 := b.NewValue0(v.Pos, OpAMD64MOVQconst, t)
-			v2.AuxInt = 64
-			v.AddArg(v2)
-			v3 := b.NewValue0(v.Pos, OpSelect1, types.TypeFlags)
-			v4 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v4.AddArg(x)
-			v3.AddArg(v4)
-			v.AddArg(v3)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz64_0(v)
 	case OpCtz64NonZero:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz64NonZero x)
-		// cond:
-		// result: (Select0 (BSFQ x))
-		for {
-			x := v.Args[0]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz64NonZero_0(v)
 	case OpCtz8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz8 x)
-		// cond:
-		// result: (BSFL (BTSLconst <typ.UInt32> [ 8] x))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSFL)
-			v0 := b.NewValue0(v.Pos, OpAMD64BTSLconst, typ.UInt32)
-			v0.AuxInt = 8
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz8_0(v)
 	case OpCtz8NonZero:
-		// match: (Ctz8NonZero x)
-		// cond:
-		// result: (BSFL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64BSFL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCtz8NonZero_0(v)
 	case OpCvt32Fto32:
-		// match: (Cvt32Fto32 x)
-		// cond:
-		// result: (CVTTSS2SL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTTSS2SL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt32Fto32_0(v)
 	case OpCvt32Fto64:
-		// match: (Cvt32Fto64 x)
-		// cond:
-		// result: (CVTTSS2SQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTTSS2SQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt32Fto64_0(v)
 	case OpCvt32Fto64F:
-		// match: (Cvt32Fto64F x)
-		// cond:
-		// result: (CVTSS2SD x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSS2SD)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt32Fto64F_0(v)
 	case OpCvt32to32F:
-		// match: (Cvt32to32F x)
-		// cond:
-		// result: (CVTSL2SS x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSL2SS)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt32to32F_0(v)
 	case OpCvt32to64F:
-		// match: (Cvt32to64F x)
-		// cond:
-		// result: (CVTSL2SD x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSL2SD)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt32to64F_0(v)
 	case OpCvt64Fto32:
-		// match: (Cvt64Fto32 x)
-		// cond:
-		// result: (CVTTSD2SL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTTSD2SL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt64Fto32_0(v)
 	case OpCvt64Fto32F:
-		// match: (Cvt64Fto32F x)
-		// cond:
-		// result: (CVTSD2SS x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSD2SS)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt64Fto32F_0(v)
 	case OpCvt64Fto64:
-		// match: (Cvt64Fto64 x)
-		// cond:
-		// result: (CVTTSD2SQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTTSD2SQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt64Fto64_0(v)
 	case OpCvt64to32F:
-		// match: (Cvt64to32F x)
-		// cond:
-		// result: (CVTSQ2SS x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSQ2SS)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt64to32F_0(v)
 	case OpCvt64to64F:
-		// match: (Cvt64to64F x)
-		// cond:
-		// result: (CVTSQ2SD x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64CVTSQ2SD)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpCvt64to64F_0(v)
 	case OpDiv128u:
-		// match: (Div128u xhi xlo y)
-		// cond:
-		// result: (DIVQU2 xhi xlo y)
-		for {
-			_ = v.Args[2]
-			xhi := v.Args[0]
-			xlo := v.Args[1]
-			y := v.Args[2]
-			v.reset(OpAMD64DIVQU2)
-			v.AddArg(xhi)
-			v.AddArg(xlo)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv128u_0(v)
 	case OpDiv16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div16 [a] x y)
-		// cond:
-		// result: (Select0 (DIVW [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv16_0(v)
 	case OpDiv16u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div16u x y)
-		// cond:
-		// result: (Select0 (DIVWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv16u_0(v)
 	case OpDiv32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div32 [a] x y)
-		// cond:
-		// result: (Select0 (DIVL [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVL, types.NewTuple(typ.Int32, typ.Int32))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv32_0(v)
 	case OpDiv32F:
-		// match: (Div32F x y)
-		// cond:
-		// result: (DIVSS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64DIVSS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv32F_0(v)
 	case OpDiv32u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div32u x y)
-		// cond:
-		// result: (Select0 (DIVLU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVLU, types.NewTuple(typ.UInt32, typ.UInt32))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv32u_0(v)
 	case OpDiv64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div64 [a] x y)
-		// cond:
-		// result: (Select0 (DIVQ [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVQ, types.NewTuple(typ.Int64, typ.Int64))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv64_0(v)
 	case OpDiv64F:
-		// match: (Div64F x y)
-		// cond:
-		// result: (DIVSD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64DIVSD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv64F_0(v)
 	case OpDiv64u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div64u x y)
-		// cond:
-		// result: (Select0 (DIVQU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVQU, types.NewTuple(typ.UInt64, typ.UInt64))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv64u_0(v)
 	case OpDiv8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div8 x y)
-		// cond:
-		// result: (Select0 (DIVW (SignExt8to16 x) (SignExt8to16 y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
-			v1 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv8_0(v)
 	case OpDiv8u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div8u x y)
-		// cond:
-		// result: (Select0 (DIVWU (ZeroExt8to16 x) (ZeroExt8to16 y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect0)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
-			v1 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpDiv8u_0(v)
 	case OpEq16:
-		b := v.Block
-		_ = b
-		// match: (Eq16 x y)
-		// cond:
-		// result: (SETEQ (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQ)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq16_0(v)
 	case OpEq32:
-		b := v.Block
-		_ = b
-		// match: (Eq32 x y)
-		// cond:
-		// result: (SETEQ (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQ)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq32_0(v)
 	case OpEq32F:
-		b := v.Block
-		_ = b
-		// match: (Eq32F x y)
-		// cond:
-		// result: (SETEQF (UCOMISS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq32F_0(v)
 	case OpEq64:
-		b := v.Block
-		_ = b
-		// match: (Eq64 x y)
-		// cond:
-		// result: (SETEQ (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQ)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq64_0(v)
 	case OpEq64F:
-		b := v.Block
-		_ = b
-		// match: (Eq64F x y)
-		// cond:
-		// result: (SETEQF (UCOMISD x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq64F_0(v)
 	case OpEq8:
-		b := v.Block
-		_ = b
-		// match: (Eq8 x y)
-		// cond:
-		// result: (SETEQ (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQ)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEq8_0(v)
 	case OpEqB:
-		b := v.Block
-		_ = b
-		// match: (EqB x y)
-		// cond:
-		// result: (SETEQ (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETEQ)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpEqB_0(v)
 	case OpEqPtr:
 		return rewriteValueAMD64_OpEqPtr_0(v)
 	case OpFloor:
-		// match: (Floor x)
-		// cond:
-		// result: (ROUNDSD [1] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64ROUNDSD)
-			v.AuxInt = 1
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpFloor_0(v)
 	case OpGeq16:
-		b := v.Block
-		_ = b
-		// match: (Geq16 x y)
-		// cond:
-		// result: (SETGE (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq16_0(v)
 	case OpGeq16U:
-		b := v.Block
-		_ = b
-		// match: (Geq16U x y)
-		// cond:
-		// result: (SETAE (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETAE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq16U_0(v)
 	case OpGeq32:
-		b := v.Block
-		_ = b
-		// match: (Geq32 x y)
-		// cond:
-		// result: (SETGE (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq32_0(v)
 	case OpGeq32F:
-		b := v.Block
-		_ = b
-		// match: (Geq32F x y)
-		// cond:
-		// result: (SETGEF (UCOMISS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq32F_0(v)
 	case OpGeq32U:
-		b := v.Block
-		_ = b
-		// match: (Geq32U x y)
-		// cond:
-		// result: (SETAE (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETAE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq32U_0(v)
 	case OpGeq64:
-		b := v.Block
-		_ = b
-		// match: (Geq64 x y)
-		// cond:
-		// result: (SETGE (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq64_0(v)
 	case OpGeq64F:
-		b := v.Block
-		_ = b
-		// match: (Geq64F x y)
-		// cond:
-		// result: (SETGEF (UCOMISD x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq64F_0(v)
 	case OpGeq64U:
-		b := v.Block
-		_ = b
-		// match: (Geq64U x y)
-		// cond:
-		// result: (SETAE (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETAE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq64U_0(v)
 	case OpGeq8:
-		b := v.Block
-		_ = b
-		// match: (Geq8 x y)
-		// cond:
-		// result: (SETGE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq8_0(v)
 	case OpGeq8U:
-		b := v.Block
-		_ = b
-		// match: (Geq8U x y)
-		// cond:
-		// result: (SETAE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETAE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGeq8U_0(v)
 	case OpGetCallerPC:
-		// match: (GetCallerPC)
-		// cond:
-		// result: (LoweredGetCallerPC)
-		for {
-			v.reset(OpAMD64LoweredGetCallerPC)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGetCallerPC_0(v)
 	case OpGetCallerSP:
-		// match: (GetCallerSP)
-		// cond:
-		// result: (LoweredGetCallerSP)
-		for {
-			v.reset(OpAMD64LoweredGetCallerSP)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGetCallerSP_0(v)
 	case OpGetClosurePtr:
-		// match: (GetClosurePtr)
-		// cond:
-		// result: (LoweredGetClosurePtr)
-		for {
-			v.reset(OpAMD64LoweredGetClosurePtr)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGetClosurePtr_0(v)
 	case OpGetG:
-		// match: (GetG mem)
-		// cond:
-		// result: (LoweredGetG mem)
-		for {
-			mem := v.Args[0]
-			v.reset(OpAMD64LoweredGetG)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGetG_0(v)
 	case OpGreater16:
-		b := v.Block
-		_ = b
-		// match: (Greater16 x y)
-		// cond:
-		// result: (SETG (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETG)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater16_0(v)
 	case OpGreater16U:
-		b := v.Block
-		_ = b
-		// match: (Greater16U x y)
-		// cond:
-		// result: (SETA (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETA)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater16U_0(v)
 	case OpGreater32:
-		b := v.Block
-		_ = b
-		// match: (Greater32 x y)
-		// cond:
-		// result: (SETG (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETG)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater32_0(v)
 	case OpGreater32F:
-		b := v.Block
-		_ = b
-		// match: (Greater32F x y)
-		// cond:
-		// result: (SETGF (UCOMISS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater32F_0(v)
 	case OpGreater32U:
-		b := v.Block
-		_ = b
-		// match: (Greater32U x y)
-		// cond:
-		// result: (SETA (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETA)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater32U_0(v)
 	case OpGreater64:
-		b := v.Block
-		_ = b
-		// match: (Greater64 x y)
-		// cond:
-		// result: (SETG (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETG)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater64_0(v)
 	case OpGreater64F:
-		b := v.Block
-		_ = b
-		// match: (Greater64F x y)
-		// cond:
-		// result: (SETGF (UCOMISD x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater64F_0(v)
 	case OpGreater64U:
-		b := v.Block
-		_ = b
-		// match: (Greater64U x y)
-		// cond:
-		// result: (SETA (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETA)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater64U_0(v)
 	case OpGreater8:
-		b := v.Block
-		_ = b
-		// match: (Greater8 x y)
-		// cond:
-		// result: (SETG (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETG)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater8_0(v)
 	case OpGreater8U:
-		b := v.Block
-		_ = b
-		// match: (Greater8U x y)
-		// cond:
-		// result: (SETA (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETA)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpGreater8U_0(v)
 	case OpHmul32:
-		// match: (Hmul32 x y)
-		// cond:
-		// result: (HMULL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64HMULL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpHmul32_0(v)
 	case OpHmul32u:
-		// match: (Hmul32u x y)
-		// cond:
-		// result: (HMULLU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64HMULLU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpHmul32u_0(v)
 	case OpHmul64:
-		// match: (Hmul64 x y)
-		// cond:
-		// result: (HMULQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64HMULQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpHmul64_0(v)
 	case OpHmul64u:
-		// match: (Hmul64u x y)
-		// cond:
-		// result: (HMULQU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64HMULQU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpHmul64u_0(v)
 	case OpInt64Hi:
-		// match: (Int64Hi x)
-		// cond:
-		// result: (SHRQconst [32] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64SHRQconst)
-			v.AuxInt = 32
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpInt64Hi_0(v)
 	case OpInterCall:
-		// match: (InterCall [argwid] entry mem)
-		// cond:
-		// result: (CALLinter [argwid] entry mem)
-		for {
-			argwid := v.AuxInt
-			_ = v.Args[1]
-			entry := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpAMD64CALLinter)
-			v.AuxInt = argwid
-			v.AddArg(entry)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpInterCall_0(v)
 	case OpIsInBounds:
 		return rewriteValueAMD64_OpIsInBounds_0(v)
 	case OpIsNonNil:
@@ -2929,365 +840,45 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpIsSliceInBounds:
 		return rewriteValueAMD64_OpIsSliceInBounds_0(v)
 	case OpLeq16:
-		b := v.Block
-		_ = b
-		// match: (Leq16 x y)
-		// cond:
-		// result: (SETLE (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETLE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq16_0(v)
 	case OpLeq16U:
-		b := v.Block
-		_ = b
-		// match: (Leq16U x y)
-		// cond:
-		// result: (SETBE (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETBE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq16U_0(v)
 	case OpLeq32:
-		b := v.Block
-		_ = b
-		// match: (Leq32 x y)
-		// cond:
-		// result: (SETLE (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETLE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq32_0(v)
 	case OpLeq32F:
-		b := v.Block
-		_ = b
-		// match: (Leq32F x y)
-		// cond:
-		// result: (SETGEF (UCOMISS y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(y)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq32F_0(v)
 	case OpLeq32U:
-		b := v.Block
-		_ = b
-		// match: (Leq32U x y)
-		// cond:
-		// result: (SETBE (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETBE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq32U_0(v)
 	case OpLeq64:
-		b := v.Block
-		_ = b
-		// match: (Leq64 x y)
-		// cond:
-		// result: (SETLE (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETLE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq64_0(v)
 	case OpLeq64F:
-		b := v.Block
-		_ = b
-		// match: (Leq64F x y)
-		// cond:
-		// result: (SETGEF (UCOMISD y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(y)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq64F_0(v)
 	case OpLeq64U:
-		b := v.Block
-		_ = b
-		// match: (Leq64U x y)
-		// cond:
-		// result: (SETBE (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETBE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq64U_0(v)
 	case OpLeq8:
-		b := v.Block
-		_ = b
-		// match: (Leq8 x y)
-		// cond:
-		// result: (SETLE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETLE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq8_0(v)
 	case OpLeq8U:
-		b := v.Block
-		_ = b
-		// match: (Leq8U x y)
-		// cond:
-		// result: (SETBE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETBE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLeq8U_0(v)
 	case OpLess16:
-		b := v.Block
-		_ = b
-		// match: (Less16 x y)
-		// cond:
-		// result: (SETL (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETL)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess16_0(v)
 	case OpLess16U:
-		b := v.Block
-		_ = b
-		// match: (Less16U x y)
-		// cond:
-		// result: (SETB (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETB)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess16U_0(v)
 	case OpLess32:
-		b := v.Block
-		_ = b
-		// match: (Less32 x y)
-		// cond:
-		// result: (SETL (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETL)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess32_0(v)
 	case OpLess32F:
-		b := v.Block
-		_ = b
-		// match: (Less32F x y)
-		// cond:
-		// result: (SETGF (UCOMISS y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(y)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess32F_0(v)
 	case OpLess32U:
-		b := v.Block
-		_ = b
-		// match: (Less32U x y)
-		// cond:
-		// result: (SETB (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETB)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess32U_0(v)
 	case OpLess64:
-		b := v.Block
-		_ = b
-		// match: (Less64 x y)
-		// cond:
-		// result: (SETL (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETL)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess64_0(v)
 	case OpLess64F:
-		b := v.Block
-		_ = b
-		// match: (Less64F x y)
-		// cond:
-		// result: (SETGF (UCOMISD y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETGF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(y)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess64F_0(v)
 	case OpLess64U:
-		b := v.Block
-		_ = b
-		// match: (Less64U x y)
-		// cond:
-		// result: (SETB (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETB)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess64U_0(v)
 	case OpLess8:
-		b := v.Block
-		_ = b
-		// match: (Less8 x y)
-		// cond:
-		// result: (SETL (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETL)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess8_0(v)
 	case OpLess8U:
-		b := v.Block
-		_ = b
-		// match: (Less8U x y)
-		// cond:
-		// result: (SETB (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETB)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpLess8U_0(v)
 	case OpLoad:
 		return rewriteValueAMD64_OpLoad_0(v)
 	case OpLocalAddr:
@@ -3325,733 +916,103 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpLsh8x8:
 		return rewriteValueAMD64_OpLsh8x8_0(v)
 	case OpMod16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod16 [a] x y)
-		// cond:
-		// result: (Select1 (DIVW [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod16_0(v)
 	case OpMod16u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod16u x y)
-		// cond:
-		// result: (Select1 (DIVWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod16u_0(v)
 	case OpMod32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod32 [a] x y)
-		// cond:
-		// result: (Select1 (DIVL [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVL, types.NewTuple(typ.Int32, typ.Int32))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod32_0(v)
 	case OpMod32u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod32u x y)
-		// cond:
-		// result: (Select1 (DIVLU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVLU, types.NewTuple(typ.UInt32, typ.UInt32))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod32u_0(v)
 	case OpMod64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod64 [a] x y)
-		// cond:
-		// result: (Select1 (DIVQ [a] x y))
-		for {
-			a := v.AuxInt
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVQ, types.NewTuple(typ.Int64, typ.Int64))
-			v0.AuxInt = a
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod64_0(v)
 	case OpMod64u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod64u x y)
-		// cond:
-		// result: (Select1 (DIVQU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVQU, types.NewTuple(typ.UInt64, typ.UInt64))
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod64u_0(v)
 	case OpMod8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod8 x y)
-		// cond:
-		// result: (Select1 (DIVW (SignExt8to16 x) (SignExt8to16 y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
-			v1 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod8_0(v)
 	case OpMod8u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod8u x y)
-		// cond:
-		// result: (Select1 (DIVWU (ZeroExt8to16 x) (ZeroExt8to16 y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpSelect1)
-			v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
-			v1 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMod8u_0(v)
 	case OpMove:
 		return rewriteValueAMD64_OpMove_0(v) || rewriteValueAMD64_OpMove_1(v) || rewriteValueAMD64_OpMove_2(v)
 	case OpMul16:
-		// match: (Mul16 x y)
-		// cond:
-		// result: (MULL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul16_0(v)
 	case OpMul32:
-		// match: (Mul32 x y)
-		// cond:
-		// result: (MULL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul32_0(v)
 	case OpMul32F:
-		// match: (Mul32F x y)
-		// cond:
-		// result: (MULSS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULSS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul32F_0(v)
 	case OpMul64:
-		// match: (Mul64 x y)
-		// cond:
-		// result: (MULQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul64_0(v)
 	case OpMul64F:
-		// match: (Mul64F x y)
-		// cond:
-		// result: (MULSD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULSD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul64F_0(v)
 	case OpMul64uhilo:
-		// match: (Mul64uhilo x y)
-		// cond:
-		// result: (MULQU2 x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULQU2)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul64uhilo_0(v)
 	case OpMul8:
-		// match: (Mul8 x y)
-		// cond:
-		// result: (MULL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64MULL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpMul8_0(v)
 	case OpNeg16:
-		// match: (Neg16 x)
-		// cond:
-		// result: (NEGL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NEGL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg16_0(v)
 	case OpNeg32:
-		// match: (Neg32 x)
-		// cond:
-		// result: (NEGL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NEGL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg32_0(v)
 	case OpNeg32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neg32F x)
-		// cond:
-		// result: (PXOR x (MOVSSconst <typ.Float32> [auxFrom32F(float32(math.Copysign(0, -1)))]))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64PXOR)
-			v.AddArg(x)
-			v0 := b.NewValue0(v.Pos, OpAMD64MOVSSconst, typ.Float32)
-			v0.AuxInt = auxFrom32F(float32(math.Copysign(0, -1)))
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg32F_0(v)
 	case OpNeg64:
-		// match: (Neg64 x)
-		// cond:
-		// result: (NEGQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NEGQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg64_0(v)
 	case OpNeg64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neg64F x)
-		// cond:
-		// result: (PXOR x (MOVSDconst <typ.Float64> [auxFrom64F(math.Copysign(0, -1))]))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64PXOR)
-			v.AddArg(x)
-			v0 := b.NewValue0(v.Pos, OpAMD64MOVSDconst, typ.Float64)
-			v0.AuxInt = auxFrom64F(math.Copysign(0, -1))
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg64F_0(v)
 	case OpNeg8:
-		// match: (Neg8 x)
-		// cond:
-		// result: (NEGL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64NEGL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeg8_0(v)
 	case OpNeq16:
-		b := v.Block
-		_ = b
-		// match: (Neq16 x y)
-		// cond:
-		// result: (SETNE (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq16_0(v)
 	case OpNeq32:
-		b := v.Block
-		_ = b
-		// match: (Neq32 x y)
-		// cond:
-		// result: (SETNE (CMPL x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq32_0(v)
 	case OpNeq32F:
-		b := v.Block
-		_ = b
-		// match: (Neq32F x y)
-		// cond:
-		// result: (SETNEF (UCOMISS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq32F_0(v)
 	case OpNeq64:
-		b := v.Block
-		_ = b
-		// match: (Neq64 x y)
-		// cond:
-		// result: (SETNE (CMPQ x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq64_0(v)
 	case OpNeq64F:
-		b := v.Block
-		_ = b
-		// match: (Neq64F x y)
-		// cond:
-		// result: (SETNEF (UCOMISD x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNEF)
-			v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq64F_0(v)
 	case OpNeq8:
-		b := v.Block
-		_ = b
-		// match: (Neq8 x y)
-		// cond:
-		// result: (SETNE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeq8_0(v)
 	case OpNeqB:
-		b := v.Block
-		_ = b
-		// match: (NeqB x y)
-		// cond:
-		// result: (SETNE (CMPB x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SETNE)
-			v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
-			v0.AddArg(x)
-			v0.AddArg(y)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNeqB_0(v)
 	case OpNeqPtr:
 		return rewriteValueAMD64_OpNeqPtr_0(v)
 	case OpNilCheck:
-		// match: (NilCheck ptr mem)
-		// cond:
-		// result: (LoweredNilCheck ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpAMD64LoweredNilCheck)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNilCheck_0(v)
 	case OpNot:
-		// match: (Not x)
-		// cond:
-		// result: (XORLconst [1] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64XORLconst)
-			v.AuxInt = 1
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpNot_0(v)
 	case OpOffPtr:
 		return rewriteValueAMD64_OpOffPtr_0(v)
 	case OpOr16:
-		// match: (Or16 x y)
-		// cond:
-		// result: (ORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpOr16_0(v)
 	case OpOr32:
-		// match: (Or32 x y)
-		// cond:
-		// result: (ORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpOr32_0(v)
 	case OpOr64:
-		// match: (Or64 x y)
-		// cond:
-		// result: (ORQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ORQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpOr64_0(v)
 	case OpOr8:
-		// match: (Or8 x y)
-		// cond:
-		// result: (ORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpOr8_0(v)
 	case OpOrB:
-		// match: (OrB x y)
-		// cond:
-		// result: (ORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64ORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpOrB_0(v)
 	case OpPopCount16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount16 x)
-		// cond:
-		// result: (POPCNTL (MOVWQZX <typ.UInt32> x))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64POPCNTL)
-			v0 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpPopCount16_0(v)
 	case OpPopCount32:
-		// match: (PopCount32 x)
-		// cond:
-		// result: (POPCNTL x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64POPCNTL)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpPopCount32_0(v)
 	case OpPopCount64:
-		// match: (PopCount64 x)
-		// cond:
-		// result: (POPCNTQ x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64POPCNTQ)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpPopCount64_0(v)
 	case OpPopCount8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount8 x)
-		// cond:
-		// result: (POPCNTL (MOVBQZX <typ.UInt32> x))
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64POPCNTL)
-			v0 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpPopCount8_0(v)
 	case OpRotateLeft16:
-		// match: (RotateLeft16 a b)
-		// cond:
-		// result: (ROLW a b)
-		for {
-			_ = v.Args[1]
-			a := v.Args[0]
-			b := v.Args[1]
-			v.reset(OpAMD64ROLW)
-			v.AddArg(a)
-			v.AddArg(b)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRotateLeft16_0(v)
 	case OpRotateLeft32:
-		// match: (RotateLeft32 a b)
-		// cond:
-		// result: (ROLL a b)
-		for {
-			_ = v.Args[1]
-			a := v.Args[0]
-			b := v.Args[1]
-			v.reset(OpAMD64ROLL)
-			v.AddArg(a)
-			v.AddArg(b)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRotateLeft32_0(v)
 	case OpRotateLeft64:
-		// match: (RotateLeft64 a b)
-		// cond:
-		// result: (ROLQ a b)
-		for {
-			_ = v.Args[1]
-			a := v.Args[0]
-			b := v.Args[1]
-			v.reset(OpAMD64ROLQ)
-			v.AddArg(a)
-			v.AddArg(b)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRotateLeft64_0(v)
 	case OpRotateLeft8:
-		// match: (RotateLeft8 a b)
-		// cond:
-		// result: (ROLB a b)
-		for {
-			_ = v.Args[1]
-			a := v.Args[0]
-			b := v.Args[1]
-			v.reset(OpAMD64ROLB)
-			v.AddArg(a)
-			v.AddArg(b)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRotateLeft8_0(v)
 	case OpRound32F:
-		// match: (Round32F x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRound32F_0(v)
 	case OpRound64F:
-		// match: (Round64F x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRound64F_0(v)
 	case OpRoundToEven:
-		// match: (RoundToEven x)
-		// cond:
-		// result: (ROUNDSD [0] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64ROUNDSD)
-			v.AuxInt = 0
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpRoundToEven_0(v)
 	case OpRsh16Ux16:
 		return rewriteValueAMD64_OpRsh16Ux16_0(v)
 	case OpRsh16Ux32:
@@ -4121,428 +1082,77 @@ func rewriteValueAMD64(v *Value) bool {
 	case OpSelect1:
 		return rewriteValueAMD64_OpSelect1_0(v)
 	case OpSignExt16to32:
-		// match: (SignExt16to32 x)
-		// cond:
-		// result: (MOVWQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVWQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt16to32_0(v)
 	case OpSignExt16to64:
-		// match: (SignExt16to64 x)
-		// cond:
-		// result: (MOVWQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVWQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt16to64_0(v)
 	case OpSignExt32to64:
-		// match: (SignExt32to64 x)
-		// cond:
-		// result: (MOVLQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVLQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt32to64_0(v)
 	case OpSignExt8to16:
-		// match: (SignExt8to16 x)
-		// cond:
-		// result: (MOVBQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt8to16_0(v)
 	case OpSignExt8to32:
-		// match: (SignExt8to32 x)
-		// cond:
-		// result: (MOVBQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt8to32_0(v)
 	case OpSignExt8to64:
-		// match: (SignExt8to64 x)
-		// cond:
-		// result: (MOVBQSX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQSX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSignExt8to64_0(v)
 	case OpSlicemask:
-		b := v.Block
-		_ = b
-		// match: (Slicemask <t> x)
-		// cond:
-		// result: (SARQconst (NEGQ <t> x) [63])
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpAMD64SARQconst)
-			v.AuxInt = 63
-			v0 := b.NewValue0(v.Pos, OpAMD64NEGQ, t)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSlicemask_0(v)
 	case OpSqrt:
-		// match: (Sqrt x)
-		// cond:
-		// result: (SQRTSD x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64SQRTSD)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSqrt_0(v)
 	case OpStaticCall:
-		// match: (StaticCall [argwid] {target} mem)
-		// cond:
-		// result: (CALLstatic [argwid] {target} mem)
-		for {
-			argwid := v.AuxInt
-			target := v.Aux
-			mem := v.Args[0]
-			v.reset(OpAMD64CALLstatic)
-			v.AuxInt = argwid
-			v.Aux = target
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpStaticCall_0(v)
 	case OpStore:
 		return rewriteValueAMD64_OpStore_0(v)
 	case OpSub16:
-		// match: (Sub16 x y)
-		// cond:
-		// result: (SUBL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub16_0(v)
 	case OpSub32:
-		// match: (Sub32 x y)
-		// cond:
-		// result: (SUBL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub32_0(v)
 	case OpSub32F:
-		// match: (Sub32F x y)
-		// cond:
-		// result: (SUBSS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBSS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub32F_0(v)
 	case OpSub64:
-		// match: (Sub64 x y)
-		// cond:
-		// result: (SUBQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub64_0(v)
 	case OpSub64F:
-		// match: (Sub64F x y)
-		// cond:
-		// result: (SUBSD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBSD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub64F_0(v)
 	case OpSub8:
-		// match: (Sub8 x y)
-		// cond:
-		// result: (SUBL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64SUBL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpSub8_0(v)
 	case OpSubPtr:
 		return rewriteValueAMD64_OpSubPtr_0(v)
 	case OpTrunc:
-		// match: (Trunc x)
-		// cond:
-		// result: (ROUNDSD [3] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64ROUNDSD)
-			v.AuxInt = 3
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc_0(v)
 	case OpTrunc16to8:
-		// match: (Trunc16to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc16to8_0(v)
 	case OpTrunc32to16:
-		// match: (Trunc32to16 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc32to16_0(v)
 	case OpTrunc32to8:
-		// match: (Trunc32to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc32to8_0(v)
 	case OpTrunc64to16:
-		// match: (Trunc64to16 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc64to16_0(v)
 	case OpTrunc64to32:
-		// match: (Trunc64to32 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc64to32_0(v)
 	case OpTrunc64to8:
-		// match: (Trunc64to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpTrunc64to8_0(v)
 	case OpWB:
-		// match: (WB {fn} destptr srcptr mem)
-		// cond:
-		// result: (LoweredWB {fn} destptr srcptr mem)
-		for {
-			fn := v.Aux
-			_ = v.Args[2]
-			destptr := v.Args[0]
-			srcptr := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpAMD64LoweredWB)
-			v.Aux = fn
-			v.AddArg(destptr)
-			v.AddArg(srcptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueAMD64_OpWB_0(v)
 	case OpXor16:
-		// match: (Xor16 x y)
-		// cond:
-		// result: (XORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64XORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpXor16_0(v)
 	case OpXor32:
-		// match: (Xor32 x y)
-		// cond:
-		// result: (XORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64XORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpXor32_0(v)
 	case OpXor64:
-		// match: (Xor64 x y)
-		// cond:
-		// result: (XORQ x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64XORQ)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpXor64_0(v)
 	case OpXor8:
-		// match: (Xor8 x y)
-		// cond:
-		// result: (XORL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpAMD64XORL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueAMD64_OpXor8_0(v)
 	case OpZero:
 		return rewriteValueAMD64_OpZero_0(v) || rewriteValueAMD64_OpZero_1(v) || rewriteValueAMD64_OpZero_2(v)
 	case OpZeroExt16to32:
-		// match: (ZeroExt16to32 x)
-		// cond:
-		// result: (MOVWQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVWQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt16to32_0(v)
 	case OpZeroExt16to64:
-		// match: (ZeroExt16to64 x)
-		// cond:
-		// result: (MOVWQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVWQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt16to64_0(v)
 	case OpZeroExt32to64:
-		// match: (ZeroExt32to64 x)
-		// cond:
-		// result: (MOVLQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVLQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt32to64_0(v)
 	case OpZeroExt8to16:
-		// match: (ZeroExt8to16 x)
-		// cond:
-		// result: (MOVBQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt8to16_0(v)
 	case OpZeroExt8to32:
-		// match: (ZeroExt8to32 x)
-		// cond:
-		// result: (MOVBQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt8to32_0(v)
 	case OpZeroExt8to64:
-		// match: (ZeroExt8to64 x)
-		// cond:
-		// result: (MOVBQZX x)
-		for {
-			x := v.Args[0]
-			v.reset(OpAMD64MOVBQZX)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueAMD64_OpZeroExt8to64_0(v)
 	}
 	return false
 }
@@ -4603,6 +1213,25 @@ func rewriteValueAMD64_OpAMD64ADCQ_0(v *Value) bool {
 		v.reset(OpAMD64ADDQcarry)
 		v.AddArg(x)
 		v.AddArg(y)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64ADCQconst_0(v *Value) bool {
+	// match: (ADCQconst x [c] (FlagEQ))
+	// cond:
+	// result: (ADDQconstcarry x [c])
+	for {
+		c := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpAMD64FlagEQ {
+			break
+		}
+		v.reset(OpAMD64ADDQconstcarry)
+		v.AuxInt = c
+		v.AddArg(x)
 		return true
 	}
 	return false
@@ -13938,6 +10567,97 @@ func rewriteValueAMD64_OpAMD64CMPWload_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64CMPXCHGLlock_0(v *Value) bool {
+	// match: (CMPXCHGLlock [off1] {sym} (ADDQconst [off2] ptr) old new_ mem)
+	// cond: is32Bit(off1+off2)
+	// result: (CMPXCHGLlock [off1+off2] {sym} ptr old new_ mem)
+	for {
+		off1 := v.AuxInt
+		sym := v.Aux
+		_ = v.Args[3]
+		v_0 := v.Args[0]
+		if v_0.Op != OpAMD64ADDQconst {
+			break
+		}
+		off2 := v_0.AuxInt
+		ptr := v_0.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		if !(is32Bit(off1 + off2)) {
+			break
+		}
+		v.reset(OpAMD64CMPXCHGLlock)
+		v.AuxInt = off1 + off2
+		v.Aux = sym
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64CMPXCHGQlock_0(v *Value) bool {
+	// match: (CMPXCHGQlock [off1] {sym} (ADDQconst [off2] ptr) old new_ mem)
+	// cond: is32Bit(off1+off2)
+	// result: (CMPXCHGQlock [off1+off2] {sym} ptr old new_ mem)
+	for {
+		off1 := v.AuxInt
+		sym := v.Aux
+		_ = v.Args[3]
+		v_0 := v.Args[0]
+		if v_0.Op != OpAMD64ADDQconst {
+			break
+		}
+		off2 := v_0.AuxInt
+		ptr := v_0.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		if !(is32Bit(off1 + off2)) {
+			break
+		}
+		v.reset(OpAMD64CMPXCHGQlock)
+		v.AuxInt = off1 + off2
+		v.Aux = sym
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64DIVSD_0(v *Value) bool {
+	// match: (DIVSD x l:(MOVSDload [off] {sym} ptr mem))
+	// cond: canMergeLoadClobber(v, l, x) && clobber(l)
+	// result: (DIVSDload x [off] {sym} ptr mem)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		l := v.Args[1]
+		if l.Op != OpAMD64MOVSDload {
+			break
+		}
+		off := l.AuxInt
+		sym := l.Aux
+		_ = l.Args[1]
+		ptr := l.Args[0]
+		mem := l.Args[1]
+		if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
+			break
+		}
+		v.reset(OpAMD64DIVSDload)
+		v.AuxInt = off
+		v.Aux = sym
+		v.AddArg(x)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64DIVSDload_0(v *Value) bool {
 	// match: (DIVSDload [off1] {sym} val (ADDQconst [off2] base) mem)
 	// cond: is32Bit(off1+off2)
@@ -13989,6 +10709,35 @@ func rewriteValueAMD64_OpAMD64DIVSDload_0(v *Value) bool {
 		v.Aux = mergeSym(sym1, sym2)
 		v.AddArg(val)
 		v.AddArg(base)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64DIVSS_0(v *Value) bool {
+	// match: (DIVSS x l:(MOVSSload [off] {sym} ptr mem))
+	// cond: canMergeLoadClobber(v, l, x) && clobber(l)
+	// result: (DIVSSload x [off] {sym} ptr mem)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		l := v.Args[1]
+		if l.Op != OpAMD64MOVSSload {
+			break
+		}
+		off := l.AuxInt
+		sym := l.Aux
+		_ = l.Args[1]
+		ptr := l.Args[0]
+		mem := l.Args[1]
+		if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
+			break
+		}
+		v.reset(OpAMD64DIVSSload)
+		v.AuxInt = off
+		v.Aux = sym
+		v.AddArg(x)
+		v.AddArg(ptr)
 		v.AddArg(mem)
 		return true
 	}
@@ -14046,6 +10795,78 @@ func rewriteValueAMD64_OpAMD64DIVSSload_0(v *Value) bool {
 		v.AddArg(val)
 		v.AddArg(base)
 		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64HMULL_0(v *Value) bool {
+	// match: (HMULL x y)
+	// cond: !x.rematerializeable() && y.rematerializeable()
+	// result: (HMULL y x)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		if !(!x.rematerializeable() && y.rematerializeable()) {
+			break
+		}
+		v.reset(OpAMD64HMULL)
+		v.AddArg(y)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64HMULLU_0(v *Value) bool {
+	// match: (HMULLU x y)
+	// cond: !x.rematerializeable() && y.rematerializeable()
+	// result: (HMULLU y x)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		if !(!x.rematerializeable() && y.rematerializeable()) {
+			break
+		}
+		v.reset(OpAMD64HMULLU)
+		v.AddArg(y)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64HMULQ_0(v *Value) bool {
+	// match: (HMULQ x y)
+	// cond: !x.rematerializeable() && y.rematerializeable()
+	// result: (HMULQ y x)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		if !(!x.rematerializeable() && y.rematerializeable()) {
+			break
+		}
+		v.reset(OpAMD64HMULQ)
+		v.AddArg(y)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64HMULQU_0(v *Value) bool {
+	// match: (HMULQU x y)
+	// cond: !x.rematerializeable() && y.rematerializeable()
+	// result: (HMULQU y x)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		if !(!x.rematerializeable() && y.rematerializeable()) {
+			break
+		}
+		v.reset(OpAMD64HMULQU)
+		v.AddArg(y)
+		v.AddArg(x)
 		return true
 	}
 	return false
@@ -18656,6 +15477,62 @@ func rewriteValueAMD64_OpAMD64MOVLatomicload_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64MOVLf2i_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (MOVLf2i <t> (Arg <u> [off] {sym}))
+	// cond: t.Size() == u.Size()
+	// result: @b.Func.Entry (Arg <t> [off] {sym})
+	for {
+		t := v.Type
+		v_0 := v.Args[0]
+		if v_0.Op != OpArg {
+			break
+		}
+		u := v_0.Type
+		off := v_0.AuxInt
+		sym := v_0.Aux
+		if !(t.Size() == u.Size()) {
+			break
+		}
+		b = b.Func.Entry
+		v0 := b.NewValue0(v.Pos, OpArg, t)
+		v.reset(OpCopy)
+		v.AddArg(v0)
+		v0.AuxInt = off
+		v0.Aux = sym
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64MOVLi2f_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (MOVLi2f <t> (Arg <u> [off] {sym}))
+	// cond: t.Size() == u.Size()
+	// result: @b.Func.Entry (Arg <t> [off] {sym})
+	for {
+		t := v.Type
+		v_0 := v.Args[0]
+		if v_0.Op != OpArg {
+			break
+		}
+		u := v_0.Type
+		off := v_0.AuxInt
+		sym := v_0.Aux
+		if !(t.Size() == u.Size()) {
+			break
+		}
+		b = b.Func.Entry
+		v0 := b.NewValue0(v.Pos, OpArg, t)
+		v.reset(OpCopy)
+		v.AddArg(v0)
+		v0.AuxInt = off
+		v0.Aux = sym
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64MOVLload_0(v *Value) bool {
 	// match: (MOVLload [off] {sym} ptr (MOVLstore [off2] {sym2} ptr2 x _))
 	// cond: sym == sym2 && off == off2 && isSamePtr(ptr, ptr2)
@@ -21972,6 +18849,62 @@ func rewriteValueAMD64_OpAMD64MOVQatomicload_0(v *Value) bool {
 		v.Aux = mergeSym(sym1, sym2)
 		v.AddArg(ptr)
 		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64MOVQf2i_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (MOVQf2i <t> (Arg <u> [off] {sym}))
+	// cond: t.Size() == u.Size()
+	// result: @b.Func.Entry (Arg <t> [off] {sym})
+	for {
+		t := v.Type
+		v_0 := v.Args[0]
+		if v_0.Op != OpArg {
+			break
+		}
+		u := v_0.Type
+		off := v_0.AuxInt
+		sym := v_0.Aux
+		if !(t.Size() == u.Size()) {
+			break
+		}
+		b = b.Func.Entry
+		v0 := b.NewValue0(v.Pos, OpArg, t)
+		v.reset(OpCopy)
+		v.AddArg(v0)
+		v0.AuxInt = off
+		v0.Aux = sym
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64MOVQi2f_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (MOVQi2f <t> (Arg <u> [off] {sym}))
+	// cond: t.Size() == u.Size()
+	// result: @b.Func.Entry (Arg <t> [off] {sym})
+	for {
+		t := v.Type
+		v_0 := v.Args[0]
+		if v_0.Op != OpArg {
+			break
+		}
+		u := v_0.Type
+		off := v_0.AuxInt
+		sym := v_0.Aux
+		if !(t.Size() == u.Size()) {
+			break
+		}
+		b = b.Func.Entry
+		v0 := b.NewValue0(v.Pos, OpArg, t)
+		v.reset(OpCopy)
+		v.AddArg(v0)
+		v0.AuxInt = off
+		v0.Aux = sym
 		return true
 	}
 	return false
@@ -29598,6 +26531,38 @@ func rewriteValueAMD64_OpAMD64NEGQ_0(v *Value) bool {
 		v.reset(OpAMD64ADDQconst)
 		v.AuxInt = -c
 		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64NOTL_0(v *Value) bool {
+	// match: (NOTL (MOVLconst [c]))
+	// cond:
+	// result: (MOVLconst [^c])
+	for {
+		v_0 := v.Args[0]
+		if v_0.Op != OpAMD64MOVLconst {
+			break
+		}
+		c := v_0.AuxInt
+		v.reset(OpAMD64MOVLconst)
+		v.AuxInt = ^c
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64NOTQ_0(v *Value) bool {
+	// match: (NOTQ (MOVQconst [c]))
+	// cond:
+	// result: (MOVQconst [^c])
+	for {
+		v_0 := v.Args[0]
+		if v_0.Op != OpAMD64MOVQconst {
+			break
+		}
+		c := v_0.AuxInt
+		v.reset(OpAMD64MOVQconst)
+		v.AuxInt = ^c
 		return true
 	}
 	return false
@@ -50981,6 +47946,25 @@ func rewriteValueAMD64_OpAMD64SBBQcarrymask_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64SBBQconst_0(v *Value) bool {
+	// match: (SBBQconst x [c] (FlagEQ))
+	// cond:
+	// result: (SUBQconstborrow x [c])
+	for {
+		c := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpAMD64FlagEQ {
+			break
+		}
+		v.reset(OpAMD64SUBQconstborrow)
+		v.AuxInt = c
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64SETA_0(v *Value) bool {
 	// match: (SETA (InvertFlags x))
 	// cond:
@@ -57422,6 +54406,22 @@ func rewriteValueAMD64_OpAMD64SHRB_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64SHRBconst_0(v *Value) bool {
+	// match: (SHRBconst x [0])
+	// cond:
+	// result: x
+	for {
+		if v.AuxInt != 0 {
+			break
+		}
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64SHRL_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -58033,6 +55033,22 @@ func rewriteValueAMD64_OpAMD64SHRW_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64SHRWconst_0(v *Value) bool {
+	// match: (SHRWconst x [0])
+	// cond:
+	// result: x
+	for {
+		if v.AuxInt != 0 {
+			break
+		}
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64SUBL_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -58369,6 +55385,28 @@ func rewriteValueAMD64_OpAMD64SUBQ_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64SUBQborrow_0(v *Value) bool {
+	// match: (SUBQborrow x (MOVQconst [c]))
+	// cond: is32Bit(c)
+	// result: (SUBQconstborrow x [c])
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpAMD64MOVQconst {
+			break
+		}
+		c := v_1.AuxInt
+		if !(is32Bit(c)) {
+			break
+		}
+		v.reset(OpAMD64SUBQconstborrow)
+		v.AuxInt = c
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64SUBQconst_0(v *Value) bool {
 	// match: (SUBQconst [0] x)
 	// cond:
@@ -58579,6 +55617,35 @@ func rewriteValueAMD64_OpAMD64SUBQmodify_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64SUBSD_0(v *Value) bool {
+	// match: (SUBSD x l:(MOVSDload [off] {sym} ptr mem))
+	// cond: canMergeLoadClobber(v, l, x) && clobber(l)
+	// result: (SUBSDload x [off] {sym} ptr mem)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		l := v.Args[1]
+		if l.Op != OpAMD64MOVSDload {
+			break
+		}
+		off := l.AuxInt
+		sym := l.Aux
+		_ = l.Args[1]
+		ptr := l.Args[0]
+		mem := l.Args[1]
+		if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
+			break
+		}
+		v.reset(OpAMD64SUBSDload)
+		v.AuxInt = off
+		v.Aux = sym
+		v.AddArg(x)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64SUBSDload_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -58666,6 +55733,35 @@ func rewriteValueAMD64_OpAMD64SUBSDload_0(v *Value) bool {
 		v0 := b.NewValue0(v.Pos, OpAMD64MOVQi2f, typ.Float64)
 		v0.AddArg(y)
 		v.AddArg(v0)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64SUBSS_0(v *Value) bool {
+	// match: (SUBSS x l:(MOVSSload [off] {sym} ptr mem))
+	// cond: canMergeLoadClobber(v, l, x) && clobber(l)
+	// result: (SUBSSload x [off] {sym} ptr mem)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		l := v.Args[1]
+		if l.Op != OpAMD64MOVSSload {
+			break
+		}
+		off := l.AuxInt
+		sym := l.Aux
+		_ = l.Args[1]
+		ptr := l.Args[0]
+		mem := l.Args[1]
+		if !(canMergeLoadClobber(v, l, x) && clobber(l)) {
+			break
+		}
+		v.reset(OpAMD64SUBSSload)
+		v.AuxInt = off
+		v.Aux = sym
+		v.AddArg(x)
+		v.AddArg(ptr)
+		v.AddArg(mem)
 		return true
 	}
 	return false
@@ -58854,6 +55950,25 @@ func rewriteValueAMD64_OpAMD64TESTB_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64TESTBconst_0(v *Value) bool {
+	// match: (TESTBconst [-1] x)
+	// cond: x.Op != OpAMD64MOVLconst
+	// result: (TESTB x x)
+	for {
+		if v.AuxInt != -1 {
+			break
+		}
+		x := v.Args[0]
+		if !(x.Op != OpAMD64MOVLconst) {
+			break
+		}
+		v.reset(OpAMD64TESTB)
+		v.AddArg(x)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64TESTL_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -58943,6 +56058,25 @@ func rewriteValueAMD64_OpAMD64TESTL_0(v *Value) bool {
 		v0.Aux = sym
 		v0.AddArg(ptr)
 		v0.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64TESTLconst_0(v *Value) bool {
+	// match: (TESTLconst [-1] x)
+	// cond: x.Op != OpAMD64MOVLconst
+	// result: (TESTL x x)
+	for {
+		if v.AuxInt != -1 {
+			break
+		}
+		x := v.Args[0]
+		if !(x.Op != OpAMD64MOVLconst) {
+			break
+		}
+		v.reset(OpAMD64TESTL)
+		v.AddArg(x)
+		v.AddArg(x)
 		return true
 	}
 	return false
@@ -59046,6 +56180,25 @@ func rewriteValueAMD64_OpAMD64TESTQ_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAMD64TESTQconst_0(v *Value) bool {
+	// match: (TESTQconst [-1] x)
+	// cond: x.Op != OpAMD64MOVQconst
+	// result: (TESTQ x x)
+	for {
+		if v.AuxInt != -1 {
+			break
+		}
+		x := v.Args[0]
+		if !(x.Op != OpAMD64MOVQconst) {
+			break
+		}
+		v.reset(OpAMD64TESTQ)
+		v.AddArg(x)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueAMD64_OpAMD64TESTW_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -59135,6 +56288,83 @@ func rewriteValueAMD64_OpAMD64TESTW_0(v *Value) bool {
 		v0.Aux = sym
 		v0.AddArg(ptr)
 		v0.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64TESTWconst_0(v *Value) bool {
+	// match: (TESTWconst [-1] x)
+	// cond: x.Op != OpAMD64MOVLconst
+	// result: (TESTW x x)
+	for {
+		if v.AuxInt != -1 {
+			break
+		}
+		x := v.Args[0]
+		if !(x.Op != OpAMD64MOVLconst) {
+			break
+		}
+		v.reset(OpAMD64TESTW)
+		v.AddArg(x)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64XADDLlock_0(v *Value) bool {
+	// match: (XADDLlock [off1] {sym} val (ADDQconst [off2] ptr) mem)
+	// cond: is32Bit(off1+off2)
+	// result: (XADDLlock [off1+off2] {sym} val ptr mem)
+	for {
+		off1 := v.AuxInt
+		sym := v.Aux
+		_ = v.Args[2]
+		val := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpAMD64ADDQconst {
+			break
+		}
+		off2 := v_1.AuxInt
+		ptr := v_1.Args[0]
+		mem := v.Args[2]
+		if !(is32Bit(off1 + off2)) {
+			break
+		}
+		v.reset(OpAMD64XADDLlock)
+		v.AuxInt = off1 + off2
+		v.Aux = sym
+		v.AddArg(val)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueAMD64_OpAMD64XADDQlock_0(v *Value) bool {
+	// match: (XADDQlock [off1] {sym} val (ADDQconst [off2] ptr) mem)
+	// cond: is32Bit(off1+off2)
+	// result: (XADDQlock [off1+off2] {sym} val ptr mem)
+	for {
+		off1 := v.AuxInt
+		sym := v.Aux
+		_ = v.Args[2]
+		val := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpAMD64ADDQconst {
+			break
+		}
+		off2 := v_1.AuxInt
+		ptr := v_1.Args[0]
+		mem := v.Args[2]
+		if !(is32Bit(off1 + off2)) {
+			break
+		}
+		v.reset(OpAMD64XADDQlock)
+		v.AuxInt = off1 + off2
+		v.Aux = sym
+		v.AddArg(val)
+		v.AddArg(ptr)
+		v.AddArg(mem)
 		return true
 	}
 	return false
@@ -60597,6 +57827,90 @@ func rewriteValueAMD64_OpAMD64XORQmodify_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAdd16_0(v *Value) bool {
+	// match: (Add16 x y)
+	// cond:
+	// result: (ADDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAdd32_0(v *Value) bool {
+	// match: (Add32 x y)
+	// cond:
+	// result: (ADDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAdd32F_0(v *Value) bool {
+	// match: (Add32F x y)
+	// cond:
+	// result: (ADDSS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDSS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAdd64_0(v *Value) bool {
+	// match: (Add64 x y)
+	// cond:
+	// result: (ADDQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAdd64F_0(v *Value) bool {
+	// match: (Add64F x y)
+	// cond:
+	// result: (ADDSD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDSD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAdd8_0(v *Value) bool {
+	// match: (Add8 x y)
+	// cond:
+	// result: (ADDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ADDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
 func rewriteValueAMD64_OpAddPtr_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -60669,6 +57983,234 @@ func rewriteValueAMD64_OpAddr_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpAnd16_0(v *Value) bool {
+	// match: (And16 x y)
+	// cond:
+	// result: (ANDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ANDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAnd32_0(v *Value) bool {
+	// match: (And32 x y)
+	// cond:
+	// result: (ANDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ANDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAnd64_0(v *Value) bool {
+	// match: (And64 x y)
+	// cond:
+	// result: (ANDQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ANDQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAnd8_0(v *Value) bool {
+	// match: (And8 x y)
+	// cond:
+	// result: (ANDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ANDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAndB_0(v *Value) bool {
+	// match: (AndB x y)
+	// cond:
+	// result: (ANDL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ANDL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicAdd32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicAdd32 ptr val mem)
+	// cond:
+	// result: (AddTupleFirst32 val (XADDLlock val ptr mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64AddTupleFirst32)
+		v.AddArg(val)
+		v0 := b.NewValue0(v.Pos, OpAMD64XADDLlock, types.NewTuple(typ.UInt32, types.TypeMem))
+		v0.AddArg(val)
+		v0.AddArg(ptr)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicAdd64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicAdd64 ptr val mem)
+	// cond:
+	// result: (AddTupleFirst64 val (XADDQlock val ptr mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64AddTupleFirst64)
+		v.AddArg(val)
+		v0 := b.NewValue0(v.Pos, OpAMD64XADDQlock, types.NewTuple(typ.UInt64, types.TypeMem))
+		v0.AddArg(val)
+		v0.AddArg(ptr)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicAnd8_0(v *Value) bool {
+	// match: (AtomicAnd8 ptr val mem)
+	// cond:
+	// result: (ANDBlock ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64ANDBlock)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicCompareAndSwap32_0(v *Value) bool {
+	// match: (AtomicCompareAndSwap32 ptr old new_ mem)
+	// cond:
+	// result: (CMPXCHGLlock ptr old new_ mem)
+	for {
+		_ = v.Args[3]
+		ptr := v.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		v.reset(OpAMD64CMPXCHGLlock)
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicCompareAndSwap64_0(v *Value) bool {
+	// match: (AtomicCompareAndSwap64 ptr old new_ mem)
+	// cond:
+	// result: (CMPXCHGQlock ptr old new_ mem)
+	for {
+		_ = v.Args[3]
+		ptr := v.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		v.reset(OpAMD64CMPXCHGQlock)
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicExchange32_0(v *Value) bool {
+	// match: (AtomicExchange32 ptr val mem)
+	// cond:
+	// result: (XCHGL val ptr mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64XCHGL)
+		v.AddArg(val)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicExchange64_0(v *Value) bool {
+	// match: (AtomicExchange64 ptr val mem)
+	// cond:
+	// result: (XCHGQ val ptr mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64XCHGQ)
+		v.AddArg(val)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicLoad32_0(v *Value) bool {
+	// match: (AtomicLoad32 ptr mem)
+	// cond:
+	// result: (MOVLatomicload ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpAMD64MOVLatomicload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicLoad64_0(v *Value) bool {
+	// match: (AtomicLoad64 ptr mem)
+	// cond:
+	// result: (MOVQatomicload ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpAMD64MOVQatomicload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
 func rewriteValueAMD64_OpAtomicLoadPtr_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -60705,6 +58247,66 @@ func rewriteValueAMD64_OpAtomicLoadPtr_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpAtomicOr8_0(v *Value) bool {
+	// match: (AtomicOr8 ptr val mem)
+	// cond:
+	// result: (ORBlock ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64ORBlock)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicStore32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicStore32 ptr val mem)
+	// cond:
+	// result: (Select1 (XCHGL <types.NewTuple(typ.UInt32,types.TypeMem)> val ptr mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64XCHGL, types.NewTuple(typ.UInt32, types.TypeMem))
+		v0.AddArg(val)
+		v0.AddArg(ptr)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpAtomicStore64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicStore64 ptr val mem)
+	// cond:
+	// result: (Select1 (XCHGQ <types.NewTuple(typ.UInt64,types.TypeMem)> val ptr mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64XCHGQ, types.NewTuple(typ.UInt64, types.TypeMem))
+		v0.AddArg(val)
+		v0.AddArg(ptr)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
 }
 func rewriteValueAMD64_OpAtomicStorePtrNoWB_0(v *Value) bool {
 	b := v.Block
@@ -60752,6 +58354,218 @@ func rewriteValueAMD64_OpAtomicStorePtrNoWB_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpAvg64u_0(v *Value) bool {
+	// match: (Avg64u x y)
+	// cond:
+	// result: (AVGQU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64AVGQU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBitLen16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (BitLen16 x)
+	// cond:
+	// result: (BSRL (LEAL1 <typ.UInt32> [1] (MOVWQZX <typ.UInt32> x) (MOVWQZX <typ.UInt32> x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSRL)
+		v0 := b.NewValue0(v.Pos, OpAMD64LEAL1, typ.UInt32)
+		v0.AuxInt = 1
+		v1 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
+		v2.AddArg(x)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBitLen32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (BitLen32 x)
+	// cond:
+	// result: (Select0 (BSRQ (LEAQ1 <typ.UInt64> [1] (MOVLQZX <typ.UInt64> x) (MOVLQZX <typ.UInt64> x))))
+	for {
+		x := v.Args[0]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v1 := b.NewValue0(v.Pos, OpAMD64LEAQ1, typ.UInt64)
+		v1.AuxInt = 1
+		v2 := b.NewValue0(v.Pos, OpAMD64MOVLQZX, typ.UInt64)
+		v2.AddArg(x)
+		v1.AddArg(v2)
+		v3 := b.NewValue0(v.Pos, OpAMD64MOVLQZX, typ.UInt64)
+		v3.AddArg(x)
+		v1.AddArg(v3)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBitLen64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (BitLen64 <t> x)
+	// cond:
+	// result: (ADDQconst [1] (CMOVQEQ <t> (Select0 <t> (BSRQ x)) (MOVQconst <t> [-1]) (Select1 <types.TypeFlags> (BSRQ x))))
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpAMD64ADDQconst)
+		v.AuxInt = 1
+		v0 := b.NewValue0(v.Pos, OpAMD64CMOVQEQ, t)
+		v1 := b.NewValue0(v.Pos, OpSelect0, t)
+		v2 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v2.AddArg(x)
+		v1.AddArg(v2)
+		v0.AddArg(v1)
+		v3 := b.NewValue0(v.Pos, OpAMD64MOVQconst, t)
+		v3.AuxInt = -1
+		v0.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpSelect1, types.TypeFlags)
+		v5 := b.NewValue0(v.Pos, OpAMD64BSRQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v5.AddArg(x)
+		v4.AddArg(v5)
+		v0.AddArg(v4)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBitLen8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (BitLen8 x)
+	// cond:
+	// result: (BSRL (LEAL1 <typ.UInt32> [1] (MOVBQZX <typ.UInt32> x) (MOVBQZX <typ.UInt32> x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSRL)
+		v0 := b.NewValue0(v.Pos, OpAMD64LEAL1, typ.UInt32)
+		v0.AuxInt = 1
+		v1 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
+		v2.AddArg(x)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBswap32_0(v *Value) bool {
+	// match: (Bswap32 x)
+	// cond:
+	// result: (BSWAPL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSWAPL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpBswap64_0(v *Value) bool {
+	// match: (Bswap64 x)
+	// cond:
+	// result: (BSWAPQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSWAPQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCeil_0(v *Value) bool {
+	// match: (Ceil x)
+	// cond:
+	// result: (ROUNDSD [2] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64ROUNDSD)
+		v.AuxInt = 2
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpClosureCall_0(v *Value) bool {
+	// match: (ClosureCall [argwid] entry closure mem)
+	// cond:
+	// result: (CALLclosure [argwid] entry closure mem)
+	for {
+		argwid := v.AuxInt
+		_ = v.Args[2]
+		entry := v.Args[0]
+		closure := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64CALLclosure)
+		v.AuxInt = argwid
+		v.AddArg(entry)
+		v.AddArg(closure)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCom16_0(v *Value) bool {
+	// match: (Com16 x)
+	// cond:
+	// result: (NOTL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NOTL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCom32_0(v *Value) bool {
+	// match: (Com32 x)
+	// cond:
+	// result: (NOTL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NOTL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCom64_0(v *Value) bool {
+	// match: (Com64 x)
+	// cond:
+	// result: (NOTQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NOTQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCom8_0(v *Value) bool {
+	// match: (Com8 x)
+	// cond:
+	// result: (NOTL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NOTL)
+		v.AddArg(x)
+		return true
+	}
 }
 func rewriteValueAMD64_OpCondSelect_0(v *Value) bool {
 	// match: (CondSelect <t> x y (SETEQ cond))
@@ -61822,6 +59636,83 @@ func rewriteValueAMD64_OpCondSelect_4(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpConst16_0(v *Value) bool {
+	// match: (Const16 [val])
+	// cond:
+	// result: (MOVLconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVLconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConst32_0(v *Value) bool {
+	// match: (Const32 [val])
+	// cond:
+	// result: (MOVLconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVLconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConst32F_0(v *Value) bool {
+	// match: (Const32F [val])
+	// cond:
+	// result: (MOVSSconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVSSconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConst64_0(v *Value) bool {
+	// match: (Const64 [val])
+	// cond:
+	// result: (MOVQconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVQconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConst64F_0(v *Value) bool {
+	// match: (Const64F [val])
+	// cond:
+	// result: (MOVSDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVSDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConst8_0(v *Value) bool {
+	// match: (Const8 [val])
+	// cond:
+	// result: (MOVLconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpAMD64MOVLconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueAMD64_OpConstBool_0(v *Value) bool {
+	// match: (ConstBool [b])
+	// cond:
+	// result: (MOVLconst [b])
+	for {
+		b := v.AuxInt
+		v.reset(OpAMD64MOVLconst)
+		v.AuxInt = b
+		return true
+	}
+}
 func rewriteValueAMD64_OpConstNil_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -61850,6 +59741,594 @@ func rewriteValueAMD64_OpConstNil_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpCtz16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz16 x)
+	// cond:
+	// result: (BSFL (BTSLconst <typ.UInt32> [16] x))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSFL)
+		v0 := b.NewValue0(v.Pos, OpAMD64BTSLconst, typ.UInt32)
+		v0.AuxInt = 16
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz16NonZero_0(v *Value) bool {
+	// match: (Ctz16NonZero x)
+	// cond:
+	// result: (BSFL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSFL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz32 x)
+	// cond:
+	// result: (Select0 (BSFQ (BTSQconst <typ.UInt64> [32] x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v1 := b.NewValue0(v.Pos, OpAMD64BTSQconst, typ.UInt64)
+		v1.AuxInt = 32
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz32NonZero_0(v *Value) bool {
+	// match: (Ctz32NonZero x)
+	// cond:
+	// result: (BSFL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSFL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz64 <t> x)
+	// cond:
+	// result: (CMOVQEQ (Select0 <t> (BSFQ x)) (MOVQconst <t> [64]) (Select1 <types.TypeFlags> (BSFQ x)))
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpAMD64CMOVQEQ)
+		v0 := b.NewValue0(v.Pos, OpSelect0, t)
+		v1 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		v2 := b.NewValue0(v.Pos, OpAMD64MOVQconst, t)
+		v2.AuxInt = 64
+		v.AddArg(v2)
+		v3 := b.NewValue0(v.Pos, OpSelect1, types.TypeFlags)
+		v4 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v4.AddArg(x)
+		v3.AddArg(v4)
+		v.AddArg(v3)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz64NonZero_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz64NonZero x)
+	// cond:
+	// result: (Select0 (BSFQ x))
+	for {
+		x := v.Args[0]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64BSFQ, types.NewTuple(typ.UInt64, types.TypeFlags))
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz8 x)
+	// cond:
+	// result: (BSFL (BTSLconst <typ.UInt32> [ 8] x))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSFL)
+		v0 := b.NewValue0(v.Pos, OpAMD64BTSLconst, typ.UInt32)
+		v0.AuxInt = 8
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCtz8NonZero_0(v *Value) bool {
+	// match: (Ctz8NonZero x)
+	// cond:
+	// result: (BSFL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64BSFL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt32Fto32_0(v *Value) bool {
+	// match: (Cvt32Fto32 x)
+	// cond:
+	// result: (CVTTSS2SL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTTSS2SL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt32Fto64_0(v *Value) bool {
+	// match: (Cvt32Fto64 x)
+	// cond:
+	// result: (CVTTSS2SQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTTSS2SQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt32Fto64F_0(v *Value) bool {
+	// match: (Cvt32Fto64F x)
+	// cond:
+	// result: (CVTSS2SD x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSS2SD)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt32to32F_0(v *Value) bool {
+	// match: (Cvt32to32F x)
+	// cond:
+	// result: (CVTSL2SS x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSL2SS)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt32to64F_0(v *Value) bool {
+	// match: (Cvt32to64F x)
+	// cond:
+	// result: (CVTSL2SD x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSL2SD)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt64Fto32_0(v *Value) bool {
+	// match: (Cvt64Fto32 x)
+	// cond:
+	// result: (CVTTSD2SL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTTSD2SL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt64Fto32F_0(v *Value) bool {
+	// match: (Cvt64Fto32F x)
+	// cond:
+	// result: (CVTSD2SS x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSD2SS)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt64Fto64_0(v *Value) bool {
+	// match: (Cvt64Fto64 x)
+	// cond:
+	// result: (CVTTSD2SQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTTSD2SQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt64to32F_0(v *Value) bool {
+	// match: (Cvt64to32F x)
+	// cond:
+	// result: (CVTSQ2SS x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSQ2SS)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpCvt64to64F_0(v *Value) bool {
+	// match: (Cvt64to64F x)
+	// cond:
+	// result: (CVTSQ2SD x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64CVTSQ2SD)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv128u_0(v *Value) bool {
+	// match: (Div128u xhi xlo y)
+	// cond:
+	// result: (DIVQU2 xhi xlo y)
+	for {
+		_ = v.Args[2]
+		xhi := v.Args[0]
+		xlo := v.Args[1]
+		y := v.Args[2]
+		v.reset(OpAMD64DIVQU2)
+		v.AddArg(xhi)
+		v.AddArg(xlo)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div16 [a] x y)
+	// cond:
+	// result: (Select0 (DIVW [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv16u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div16u x y)
+	// cond:
+	// result: (Select0 (DIVWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div32 [a] x y)
+	// cond:
+	// result: (Select0 (DIVL [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVL, types.NewTuple(typ.Int32, typ.Int32))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv32F_0(v *Value) bool {
+	// match: (Div32F x y)
+	// cond:
+	// result: (DIVSS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64DIVSS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv32u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div32u x y)
+	// cond:
+	// result: (Select0 (DIVLU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVLU, types.NewTuple(typ.UInt32, typ.UInt32))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div64 [a] x y)
+	// cond:
+	// result: (Select0 (DIVQ [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVQ, types.NewTuple(typ.Int64, typ.Int64))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv64F_0(v *Value) bool {
+	// match: (Div64F x y)
+	// cond:
+	// result: (DIVSD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64DIVSD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv64u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div64u x y)
+	// cond:
+	// result: (Select0 (DIVQU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVQU, types.NewTuple(typ.UInt64, typ.UInt64))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div8 x y)
+	// cond:
+	// result: (Select0 (DIVW (SignExt8to16 x) (SignExt8to16 y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
+		v1 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpDiv8u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div8u x y)
+	// cond:
+	// result: (Select0 (DIVWU (ZeroExt8to16 x) (ZeroExt8to16 y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect0)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
+		v1 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq16 x y)
+	// cond:
+	// result: (SETEQ (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQ)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq32 x y)
+	// cond:
+	// result: (SETEQ (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQ)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq32F x y)
+	// cond:
+	// result: (SETEQF (UCOMISS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq64 x y)
+	// cond:
+	// result: (SETEQ (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQ)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq64F x y)
+	// cond:
+	// result: (SETEQF (UCOMISD x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Eq8 x y)
+	// cond:
+	// result: (SETEQ (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQ)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpEqB_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (EqB x y)
+	// cond:
+	// result: (SETEQ (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETEQ)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
 }
 func rewriteValueAMD64_OpEqPtr_0(v *Value) bool {
 	b := v.Block
@@ -61891,6 +60370,500 @@ func rewriteValueAMD64_OpEqPtr_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpFloor_0(v *Value) bool {
+	// match: (Floor x)
+	// cond:
+	// result: (ROUNDSD [1] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64ROUNDSD)
+		v.AuxInt = 1
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq16 x y)
+	// cond:
+	// result: (SETGE (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq16U x y)
+	// cond:
+	// result: (SETAE (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETAE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq32 x y)
+	// cond:
+	// result: (SETGE (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq32F x y)
+	// cond:
+	// result: (SETGEF (UCOMISS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq32U x y)
+	// cond:
+	// result: (SETAE (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETAE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq64 x y)
+	// cond:
+	// result: (SETGE (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq64F x y)
+	// cond:
+	// result: (SETGEF (UCOMISD x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq64U x y)
+	// cond:
+	// result: (SETAE (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETAE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq8 x y)
+	// cond:
+	// result: (SETGE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGeq8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Geq8U x y)
+	// cond:
+	// result: (SETAE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETAE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGetCallerPC_0(v *Value) bool {
+	// match: (GetCallerPC)
+	// cond:
+	// result: (LoweredGetCallerPC)
+	for {
+		v.reset(OpAMD64LoweredGetCallerPC)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGetCallerSP_0(v *Value) bool {
+	// match: (GetCallerSP)
+	// cond:
+	// result: (LoweredGetCallerSP)
+	for {
+		v.reset(OpAMD64LoweredGetCallerSP)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGetClosurePtr_0(v *Value) bool {
+	// match: (GetClosurePtr)
+	// cond:
+	// result: (LoweredGetClosurePtr)
+	for {
+		v.reset(OpAMD64LoweredGetClosurePtr)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGetG_0(v *Value) bool {
+	// match: (GetG mem)
+	// cond:
+	// result: (LoweredGetG mem)
+	for {
+		mem := v.Args[0]
+		v.reset(OpAMD64LoweredGetG)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater16 x y)
+	// cond:
+	// result: (SETG (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETG)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater16U x y)
+	// cond:
+	// result: (SETA (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETA)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater32 x y)
+	// cond:
+	// result: (SETG (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETG)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater32F x y)
+	// cond:
+	// result: (SETGF (UCOMISS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater32U x y)
+	// cond:
+	// result: (SETA (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETA)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater64 x y)
+	// cond:
+	// result: (SETG (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETG)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater64F x y)
+	// cond:
+	// result: (SETGF (UCOMISD x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater64U x y)
+	// cond:
+	// result: (SETA (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETA)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater8 x y)
+	// cond:
+	// result: (SETG (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETG)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpGreater8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Greater8U x y)
+	// cond:
+	// result: (SETA (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETA)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpHmul32_0(v *Value) bool {
+	// match: (Hmul32 x y)
+	// cond:
+	// result: (HMULL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64HMULL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpHmul32u_0(v *Value) bool {
+	// match: (Hmul32u x y)
+	// cond:
+	// result: (HMULLU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64HMULLU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpHmul64_0(v *Value) bool {
+	// match: (Hmul64 x y)
+	// cond:
+	// result: (HMULQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64HMULQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpHmul64u_0(v *Value) bool {
+	// match: (Hmul64u x y)
+	// cond:
+	// result: (HMULQU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64HMULQU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpInt64Hi_0(v *Value) bool {
+	// match: (Int64Hi x)
+	// cond:
+	// result: (SHRQconst [32] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64SHRQconst)
+		v.AuxInt = 32
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpInterCall_0(v *Value) bool {
+	// match: (InterCall [argwid] entry mem)
+	// cond:
+	// result: (CALLinter [argwid] entry mem)
+	for {
+		argwid := v.AuxInt
+		_ = v.Args[1]
+		entry := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpAMD64CALLinter)
+		v.AuxInt = argwid
+		v.AddArg(entry)
+		v.AddArg(mem)
+		return true
+	}
 }
 func rewriteValueAMD64_OpIsInBounds_0(v *Value) bool {
 	b := v.Block
@@ -62010,6 +60983,366 @@ func rewriteValueAMD64_OpIsSliceInBounds_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpLeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq16 x y)
+	// cond:
+	// result: (SETLE (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETLE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq16U x y)
+	// cond:
+	// result: (SETBE (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETBE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq32 x y)
+	// cond:
+	// result: (SETLE (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETLE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq32F x y)
+	// cond:
+	// result: (SETGEF (UCOMISS y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(y)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq32U x y)
+	// cond:
+	// result: (SETBE (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETBE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq64 x y)
+	// cond:
+	// result: (SETLE (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETLE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq64F x y)
+	// cond:
+	// result: (SETGEF (UCOMISD y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(y)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq64U x y)
+	// cond:
+	// result: (SETBE (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETBE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq8 x y)
+	// cond:
+	// result: (SETLE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETLE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLeq8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Leq8U x y)
+	// cond:
+	// result: (SETBE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETBE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less16 x y)
+	// cond:
+	// result: (SETL (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETL)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less16U x y)
+	// cond:
+	// result: (SETB (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETB)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less32 x y)
+	// cond:
+	// result: (SETL (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETL)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less32F x y)
+	// cond:
+	// result: (SETGF (UCOMISS y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(y)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less32U x y)
+	// cond:
+	// result: (SETB (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETB)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less64 x y)
+	// cond:
+	// result: (SETL (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETL)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less64F x y)
+	// cond:
+	// result: (SETGF (UCOMISD y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETGF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(y)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less64U x y)
+	// cond:
+	// result: (SETB (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETB)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less8 x y)
+	// cond:
+	// result: (SETL (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETL)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpLess8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Less8U x y)
+	// cond:
+	// result: (SETB (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETB)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
 }
 func rewriteValueAMD64_OpLoad_0(v *Value) bool {
 	b := v.Block
@@ -62855,6 +62188,180 @@ func rewriteValueAMD64_OpLsh8x8_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpMod16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod16 [a] x y)
+	// cond:
+	// result: (Select1 (DIVW [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod16u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod16u x y)
+	// cond:
+	// result: (Select1 (DIVWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod32 [a] x y)
+	// cond:
+	// result: (Select1 (DIVL [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVL, types.NewTuple(typ.Int32, typ.Int32))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod32u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod32u x y)
+	// cond:
+	// result: (Select1 (DIVLU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVLU, types.NewTuple(typ.UInt32, typ.UInt32))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod64 [a] x y)
+	// cond:
+	// result: (Select1 (DIVQ [a] x y))
+	for {
+		a := v.AuxInt
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVQ, types.NewTuple(typ.Int64, typ.Int64))
+		v0.AuxInt = a
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod64u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod64u x y)
+	// cond:
+	// result: (Select1 (DIVQU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVQU, types.NewTuple(typ.UInt64, typ.UInt64))
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod8 x y)
+	// cond:
+	// result: (Select1 (DIVW (SignExt8to16 x) (SignExt8to16 y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVW, types.NewTuple(typ.Int16, typ.Int16))
+		v1 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpSignExt8to16, typ.Int16)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMod8u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod8u x y)
+	// cond:
+	// result: (Select1 (DIVWU (ZeroExt8to16 x) (ZeroExt8to16 y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpSelect1)
+		v0 := b.NewValue0(v.Pos, OpAMD64DIVWU, types.NewTuple(typ.UInt16, typ.UInt16))
+		v1 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpZeroExt8to16, typ.UInt16)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
 func rewriteValueAMD64_OpMove_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -63502,6 +63009,310 @@ func rewriteValueAMD64_OpMove_2(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpMul16_0(v *Value) bool {
+	// match: (Mul16 x y)
+	// cond:
+	// result: (MULL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul32_0(v *Value) bool {
+	// match: (Mul32 x y)
+	// cond:
+	// result: (MULL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul32F_0(v *Value) bool {
+	// match: (Mul32F x y)
+	// cond:
+	// result: (MULSS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULSS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul64_0(v *Value) bool {
+	// match: (Mul64 x y)
+	// cond:
+	// result: (MULQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul64F_0(v *Value) bool {
+	// match: (Mul64F x y)
+	// cond:
+	// result: (MULSD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULSD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul64uhilo_0(v *Value) bool {
+	// match: (Mul64uhilo x y)
+	// cond:
+	// result: (MULQU2 x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULQU2)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpMul8_0(v *Value) bool {
+	// match: (Mul8 x y)
+	// cond:
+	// result: (MULL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64MULL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg16_0(v *Value) bool {
+	// match: (Neg16 x)
+	// cond:
+	// result: (NEGL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NEGL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg32_0(v *Value) bool {
+	// match: (Neg32 x)
+	// cond:
+	// result: (NEGL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NEGL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neg32F x)
+	// cond:
+	// result: (PXOR x (MOVSSconst <typ.Float32> [auxFrom32F(float32(math.Copysign(0, -1)))]))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64PXOR)
+		v.AddArg(x)
+		v0 := b.NewValue0(v.Pos, OpAMD64MOVSSconst, typ.Float32)
+		v0.AuxInt = auxFrom32F(float32(math.Copysign(0, -1)))
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg64_0(v *Value) bool {
+	// match: (Neg64 x)
+	// cond:
+	// result: (NEGQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NEGQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neg64F x)
+	// cond:
+	// result: (PXOR x (MOVSDconst <typ.Float64> [auxFrom64F(math.Copysign(0, -1))]))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64PXOR)
+		v.AddArg(x)
+		v0 := b.NewValue0(v.Pos, OpAMD64MOVSDconst, typ.Float64)
+		v0.AuxInt = auxFrom64F(math.Copysign(0, -1))
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeg8_0(v *Value) bool {
+	// match: (Neg8 x)
+	// cond:
+	// result: (NEGL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64NEGL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq16 x y)
+	// cond:
+	// result: (SETNE (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPW, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq32 x y)
+	// cond:
+	// result: (SETNE (CMPL x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPL, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq32F x y)
+	// cond:
+	// result: (SETNEF (UCOMISS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISS, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq64 x y)
+	// cond:
+	// result: (SETNE (CMPQ x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPQ, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq64F x y)
+	// cond:
+	// result: (SETNEF (UCOMISD x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNEF)
+		v0 := b.NewValue0(v.Pos, OpAMD64UCOMISD, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Neq8 x y)
+	// cond:
+	// result: (SETNE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNeqB_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (NeqB x y)
+	// cond:
+	// result: (SETNE (CMPB x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SETNE)
+		v0 := b.NewValue0(v.Pos, OpAMD64CMPB, types.TypeFlags)
+		v0.AddArg(x)
+		v0.AddArg(y)
+		v.AddArg(v0)
+		return true
+	}
+}
 func rewriteValueAMD64_OpNeqPtr_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -63542,6 +63353,32 @@ func rewriteValueAMD64_OpNeqPtr_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpNilCheck_0(v *Value) bool {
+	// match: (NilCheck ptr mem)
+	// cond:
+	// result: (LoweredNilCheck ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpAMD64LoweredNilCheck)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpNot_0(v *Value) bool {
+	// match: (Not x)
+	// cond:
+	// result: (XORLconst [1] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64XORLconst)
+		v.AuxInt = 1
+		v.AddArg(x)
+		return true
+	}
 }
 func rewriteValueAMD64_OpOffPtr_0(v *Value) bool {
 	b := v.Block
@@ -63595,6 +63432,224 @@ func rewriteValueAMD64_OpOffPtr_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpOr16_0(v *Value) bool {
+	// match: (Or16 x y)
+	// cond:
+	// result: (ORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpOr32_0(v *Value) bool {
+	// match: (Or32 x y)
+	// cond:
+	// result: (ORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpOr64_0(v *Value) bool {
+	// match: (Or64 x y)
+	// cond:
+	// result: (ORQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ORQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpOr8_0(v *Value) bool {
+	// match: (Or8 x y)
+	// cond:
+	// result: (ORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpOrB_0(v *Value) bool {
+	// match: (OrB x y)
+	// cond:
+	// result: (ORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64ORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpPopCount16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount16 x)
+	// cond:
+	// result: (POPCNTL (MOVWQZX <typ.UInt32> x))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64POPCNTL)
+		v0 := b.NewValue0(v.Pos, OpAMD64MOVWQZX, typ.UInt32)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpPopCount32_0(v *Value) bool {
+	// match: (PopCount32 x)
+	// cond:
+	// result: (POPCNTL x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64POPCNTL)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpPopCount64_0(v *Value) bool {
+	// match: (PopCount64 x)
+	// cond:
+	// result: (POPCNTQ x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64POPCNTQ)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpPopCount8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount8 x)
+	// cond:
+	// result: (POPCNTL (MOVBQZX <typ.UInt32> x))
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64POPCNTL)
+		v0 := b.NewValue0(v.Pos, OpAMD64MOVBQZX, typ.UInt32)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRotateLeft16_0(v *Value) bool {
+	// match: (RotateLeft16 a b)
+	// cond:
+	// result: (ROLW a b)
+	for {
+		_ = v.Args[1]
+		a := v.Args[0]
+		b := v.Args[1]
+		v.reset(OpAMD64ROLW)
+		v.AddArg(a)
+		v.AddArg(b)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRotateLeft32_0(v *Value) bool {
+	// match: (RotateLeft32 a b)
+	// cond:
+	// result: (ROLL a b)
+	for {
+		_ = v.Args[1]
+		a := v.Args[0]
+		b := v.Args[1]
+		v.reset(OpAMD64ROLL)
+		v.AddArg(a)
+		v.AddArg(b)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRotateLeft64_0(v *Value) bool {
+	// match: (RotateLeft64 a b)
+	// cond:
+	// result: (ROLQ a b)
+	for {
+		_ = v.Args[1]
+		a := v.Args[0]
+		b := v.Args[1]
+		v.reset(OpAMD64ROLQ)
+		v.AddArg(a)
+		v.AddArg(b)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRotateLeft8_0(v *Value) bool {
+	// match: (RotateLeft8 a b)
+	// cond:
+	// result: (ROLB a b)
+	for {
+		_ = v.Args[1]
+		a := v.Args[0]
+		b := v.Args[1]
+		v.reset(OpAMD64ROLB)
+		v.AddArg(a)
+		v.AddArg(b)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRound32F_0(v *Value) bool {
+	// match: (Round32F x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRound64F_0(v *Value) bool {
+	// match: (Round64F x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpRoundToEven_0(v *Value) bool {
+	// match: (RoundToEven x)
+	// cond:
+	// result: (ROUNDSD [0] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64ROUNDSD)
+		v.AuxInt = 0
+		v.AddArg(x)
+		return true
+	}
 }
 func rewriteValueAMD64_OpRsh16Ux16_0(v *Value) bool {
 	b := v.Block
@@ -65358,6 +65413,115 @@ func rewriteValueAMD64_OpSelect1_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpSignExt16to32_0(v *Value) bool {
+	// match: (SignExt16to32 x)
+	// cond:
+	// result: (MOVWQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVWQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSignExt16to64_0(v *Value) bool {
+	// match: (SignExt16to64 x)
+	// cond:
+	// result: (MOVWQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVWQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSignExt32to64_0(v *Value) bool {
+	// match: (SignExt32to64 x)
+	// cond:
+	// result: (MOVLQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVLQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSignExt8to16_0(v *Value) bool {
+	// match: (SignExt8to16 x)
+	// cond:
+	// result: (MOVBQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSignExt8to32_0(v *Value) bool {
+	// match: (SignExt8to32 x)
+	// cond:
+	// result: (MOVBQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSignExt8to64_0(v *Value) bool {
+	// match: (SignExt8to64 x)
+	// cond:
+	// result: (MOVBQSX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQSX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSlicemask_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Slicemask <t> x)
+	// cond:
+	// result: (SARQconst (NEGQ <t> x) [63])
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpAMD64SARQconst)
+		v.AuxInt = 63
+		v0 := b.NewValue0(v.Pos, OpAMD64NEGQ, t)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSqrt_0(v *Value) bool {
+	// match: (Sqrt x)
+	// cond:
+	// result: (SQRTSD x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64SQRTSD)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpStaticCall_0(v *Value) bool {
+	// match: (StaticCall [argwid] {target} mem)
+	// cond:
+	// result: (CALLstatic [argwid] {target} mem)
+	for {
+		argwid := v.AuxInt
+		target := v.Aux
+		mem := v.Args[0]
+		v.reset(OpAMD64CALLstatic)
+		v.AuxInt = argwid
+		v.Aux = target
+		v.AddArg(mem)
+		return true
+	}
+}
 func rewriteValueAMD64_OpStore_0(v *Value) bool {
 	// match: (Store {t} ptr val mem)
 	// cond: t.(*types.Type).Size() == 8 && is64BitFloat(val.Type)
@@ -65469,6 +65633,90 @@ func rewriteValueAMD64_OpStore_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueAMD64_OpSub16_0(v *Value) bool {
+	// match: (Sub16 x y)
+	// cond:
+	// result: (SUBL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSub32_0(v *Value) bool {
+	// match: (Sub32 x y)
+	// cond:
+	// result: (SUBL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSub32F_0(v *Value) bool {
+	// match: (Sub32F x y)
+	// cond:
+	// result: (SUBSS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBSS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSub64_0(v *Value) bool {
+	// match: (Sub64 x y)
+	// cond:
+	// result: (SUBQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSub64F_0(v *Value) bool {
+	// match: (Sub64F x y)
+	// cond:
+	// result: (SUBSD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBSD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpSub8_0(v *Value) bool {
+	// match: (Sub8 x y)
+	// cond:
+	// result: (SUBL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64SUBL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
 func rewriteValueAMD64_OpSubPtr_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -65505,6 +65753,164 @@ func rewriteValueAMD64_OpSubPtr_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpTrunc_0(v *Value) bool {
+	// match: (Trunc x)
+	// cond:
+	// result: (ROUNDSD [3] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64ROUNDSD)
+		v.AuxInt = 3
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc16to8_0(v *Value) bool {
+	// match: (Trunc16to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc32to16_0(v *Value) bool {
+	// match: (Trunc32to16 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc32to8_0(v *Value) bool {
+	// match: (Trunc32to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc64to16_0(v *Value) bool {
+	// match: (Trunc64to16 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc64to32_0(v *Value) bool {
+	// match: (Trunc64to32 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpTrunc64to8_0(v *Value) bool {
+	// match: (Trunc64to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpWB_0(v *Value) bool {
+	// match: (WB {fn} destptr srcptr mem)
+	// cond:
+	// result: (LoweredWB {fn} destptr srcptr mem)
+	for {
+		fn := v.Aux
+		_ = v.Args[2]
+		destptr := v.Args[0]
+		srcptr := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpAMD64LoweredWB)
+		v.Aux = fn
+		v.AddArg(destptr)
+		v.AddArg(srcptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueAMD64_OpXor16_0(v *Value) bool {
+	// match: (Xor16 x y)
+	// cond:
+	// result: (XORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64XORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpXor32_0(v *Value) bool {
+	// match: (Xor32 x y)
+	// cond:
+	// result: (XORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64XORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpXor64_0(v *Value) bool {
+	// match: (Xor64 x y)
+	// cond:
+	// result: (XORQ x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64XORQ)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueAMD64_OpXor8_0(v *Value) bool {
+	// match: (Xor8 x y)
+	// cond:
+	// result: (XORL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpAMD64XORL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
 }
 func rewriteValueAMD64_OpZero_0(v *Value) bool {
 	b := v.Block
@@ -66042,6 +66448,72 @@ func rewriteValueAMD64_OpZero_2(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueAMD64_OpZeroExt16to32_0(v *Value) bool {
+	// match: (ZeroExt16to32 x)
+	// cond:
+	// result: (MOVWQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVWQZX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpZeroExt16to64_0(v *Value) bool {
+	// match: (ZeroExt16to64 x)
+	// cond:
+	// result: (MOVWQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVWQZX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpZeroExt32to64_0(v *Value) bool {
+	// match: (ZeroExt32to64 x)
+	// cond:
+	// result: (MOVLQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVLQZX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpZeroExt8to16_0(v *Value) bool {
+	// match: (ZeroExt8to16 x)
+	// cond:
+	// result: (MOVBQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQZX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpZeroExt8to32_0(v *Value) bool {
+	// match: (ZeroExt8to32 x)
+	// cond:
+	// result: (MOVBQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQZX)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueAMD64_OpZeroExt8to64_0(v *Value) bool {
+	// match: (ZeroExt8to64 x)
+	// cond:
+	// result: (MOVBQZX x)
+	for {
+		x := v.Args[0]
+		v.reset(OpAMD64MOVBQZX)
+		v.AddArg(x)
+		return true
+	}
 }
 func rewriteBlockAMD64(b *Block) bool {
 	config := b.Func.Config

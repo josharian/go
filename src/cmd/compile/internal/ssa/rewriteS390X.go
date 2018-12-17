@@ -18,2571 +18,267 @@ var _ = types.TypeMem // in case not otherwise used
 func rewriteValueS390X(v *Value) bool {
 	switch v.Op {
 	case OpAdd16:
-		// match: (Add16 x y)
-		// cond:
-		// result: (ADDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd16_0(v)
 	case OpAdd32:
-		// match: (Add32 x y)
-		// cond:
-		// result: (ADDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd32_0(v)
 	case OpAdd32F:
-		// match: (Add32F x y)
-		// cond:
-		// result: (FADDS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFADDS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd32F_0(v)
 	case OpAdd64:
-		// match: (Add64 x y)
-		// cond:
-		// result: (ADD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd64_0(v)
 	case OpAdd64F:
-		// match: (Add64F x y)
-		// cond:
-		// result: (FADD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFADD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd64F_0(v)
 	case OpAdd8:
-		// match: (Add8 x y)
-		// cond:
-		// result: (ADDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAdd8_0(v)
 	case OpAddPtr:
-		// match: (AddPtr x y)
-		// cond:
-		// result: (ADD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAddPtr_0(v)
 	case OpAddr:
-		// match: (Addr {sym} base)
-		// cond:
-		// result: (MOVDaddr {sym} base)
-		for {
-			sym := v.Aux
-			base := v.Args[0]
-			v.reset(OpS390XMOVDaddr)
-			v.Aux = sym
-			v.AddArg(base)
-			return true
-		}
-
+		return rewriteValueS390X_OpAddr_0(v)
 	case OpAnd16:
-		// match: (And16 x y)
-		// cond:
-		// result: (ANDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XANDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAnd16_0(v)
 	case OpAnd32:
-		// match: (And32 x y)
-		// cond:
-		// result: (ANDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XANDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAnd32_0(v)
 	case OpAnd64:
-		// match: (And64 x y)
-		// cond:
-		// result: (AND x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XAND)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAnd64_0(v)
 	case OpAnd8:
-		// match: (And8 x y)
-		// cond:
-		// result: (ANDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XANDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAnd8_0(v)
 	case OpAndB:
-		// match: (AndB x y)
-		// cond:
-		// result: (ANDW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XANDW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAndB_0(v)
 	case OpAtomicAdd32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicAdd32 ptr val mem)
-		// cond:
-		// result: (AddTupleFirst32 val (LAA ptr val mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XAddTupleFirst32)
-			v.AddArg(val)
-			v0 := b.NewValue0(v.Pos, OpS390XLAA, types.NewTuple(typ.UInt32, types.TypeMem))
-			v0.AddArg(ptr)
-			v0.AddArg(val)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicAdd32_0(v)
 	case OpAtomicAdd64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (AtomicAdd64 ptr val mem)
-		// cond:
-		// result: (AddTupleFirst64 val (LAAG ptr val mem))
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XAddTupleFirst64)
-			v.AddArg(val)
-			v0 := b.NewValue0(v.Pos, OpS390XLAAG, types.NewTuple(typ.UInt64, types.TypeMem))
-			v0.AddArg(ptr)
-			v0.AddArg(val)
-			v0.AddArg(mem)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicAdd64_0(v)
 	case OpAtomicCompareAndSwap32:
-		// match: (AtomicCompareAndSwap32 ptr old new_ mem)
-		// cond:
-		// result: (LoweredAtomicCas32 ptr old new_ mem)
-		for {
-			_ = v.Args[3]
-			ptr := v.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			v.reset(OpS390XLoweredAtomicCas32)
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicCompareAndSwap32_0(v)
 	case OpAtomicCompareAndSwap64:
-		// match: (AtomicCompareAndSwap64 ptr old new_ mem)
-		// cond:
-		// result: (LoweredAtomicCas64 ptr old new_ mem)
-		for {
-			_ = v.Args[3]
-			ptr := v.Args[0]
-			old := v.Args[1]
-			new_ := v.Args[2]
-			mem := v.Args[3]
-			v.reset(OpS390XLoweredAtomicCas64)
-			v.AddArg(ptr)
-			v.AddArg(old)
-			v.AddArg(new_)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicCompareAndSwap64_0(v)
 	case OpAtomicExchange32:
-		// match: (AtomicExchange32 ptr val mem)
-		// cond:
-		// result: (LoweredAtomicExchange32 ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XLoweredAtomicExchange32)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicExchange32_0(v)
 	case OpAtomicExchange64:
-		// match: (AtomicExchange64 ptr val mem)
-		// cond:
-		// result: (LoweredAtomicExchange64 ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XLoweredAtomicExchange64)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicExchange64_0(v)
 	case OpAtomicLoad32:
-		// match: (AtomicLoad32 ptr mem)
-		// cond:
-		// result: (MOVWZatomicload ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpS390XMOVWZatomicload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicLoad32_0(v)
 	case OpAtomicLoad64:
-		// match: (AtomicLoad64 ptr mem)
-		// cond:
-		// result: (MOVDatomicload ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpS390XMOVDatomicload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicLoad64_0(v)
 	case OpAtomicLoadPtr:
-		// match: (AtomicLoadPtr ptr mem)
-		// cond:
-		// result: (MOVDatomicload ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpS390XMOVDatomicload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicLoadPtr_0(v)
 	case OpAtomicStore32:
-		// match: (AtomicStore32 ptr val mem)
-		// cond:
-		// result: (MOVWatomicstore ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XMOVWatomicstore)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicStore32_0(v)
 	case OpAtomicStore64:
-		// match: (AtomicStore64 ptr val mem)
-		// cond:
-		// result: (MOVDatomicstore ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XMOVDatomicstore)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicStore64_0(v)
 	case OpAtomicStorePtrNoWB:
-		// match: (AtomicStorePtrNoWB ptr val mem)
-		// cond:
-		// result: (MOVDatomicstore ptr val mem)
-		for {
-			_ = v.Args[2]
-			ptr := v.Args[0]
-			val := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XMOVDatomicstore)
-			v.AddArg(ptr)
-			v.AddArg(val)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpAtomicStorePtrNoWB_0(v)
 	case OpAvg64u:
-		b := v.Block
-		_ = b
-		// match: (Avg64u <t> x y)
-		// cond:
-		// result: (ADD (SRDconst <t> (SUB <t> x y) [1]) y)
-		for {
-			t := v.Type
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XADD)
-			v0 := b.NewValue0(v.Pos, OpS390XSRDconst, t)
-			v0.AuxInt = 1
-			v1 := b.NewValue0(v.Pos, OpS390XSUB, t)
-			v1.AddArg(x)
-			v1.AddArg(y)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpAvg64u_0(v)
 	case OpBitLen64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (BitLen64 x)
-		// cond:
-		// result: (SUB (MOVDconst [64]) (FLOGR x))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XSUB)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 64
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
-			v1.AddArg(x)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpBitLen64_0(v)
 	case OpBswap32:
-		// match: (Bswap32 x)
-		// cond:
-		// result: (MOVWBR x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVWBR)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpBswap32_0(v)
 	case OpBswap64:
-		// match: (Bswap64 x)
-		// cond:
-		// result: (MOVDBR x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVDBR)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpBswap64_0(v)
 	case OpCeil:
-		// match: (Ceil x)
-		// cond:
-		// result: (FIDBR [6] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFIDBR)
-			v.AuxInt = 6
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCeil_0(v)
 	case OpClosureCall:
-		// match: (ClosureCall [argwid] entry closure mem)
-		// cond:
-		// result: (CALLclosure [argwid] entry closure mem)
-		for {
-			argwid := v.AuxInt
-			_ = v.Args[2]
-			entry := v.Args[0]
-			closure := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XCALLclosure)
-			v.AuxInt = argwid
-			v.AddArg(entry)
-			v.AddArg(closure)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpClosureCall_0(v)
 	case OpCom16:
-		// match: (Com16 x)
-		// cond:
-		// result: (NOTW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNOTW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCom16_0(v)
 	case OpCom32:
-		// match: (Com32 x)
-		// cond:
-		// result: (NOTW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNOTW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCom32_0(v)
 	case OpCom64:
-		// match: (Com64 x)
-		// cond:
-		// result: (NOT x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNOT)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCom64_0(v)
 	case OpCom8:
-		// match: (Com8 x)
-		// cond:
-		// result: (NOTW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNOTW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCom8_0(v)
 	case OpConst16:
-		// match: (Const16 [val])
-		// cond:
-		// result: (MOVDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst16_0(v)
 	case OpConst32:
-		// match: (Const32 [val])
-		// cond:
-		// result: (MOVDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst32_0(v)
 	case OpConst32F:
-		// match: (Const32F [val])
-		// cond:
-		// result: (FMOVSconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XFMOVSconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst32F_0(v)
 	case OpConst64:
-		// match: (Const64 [val])
-		// cond:
-		// result: (MOVDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst64_0(v)
 	case OpConst64F:
-		// match: (Const64F [val])
-		// cond:
-		// result: (FMOVDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XFMOVDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst64F_0(v)
 	case OpConst8:
-		// match: (Const8 [val])
-		// cond:
-		// result: (MOVDconst [val])
-		for {
-			val := v.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = val
-			return true
-		}
-
+		return rewriteValueS390X_OpConst8_0(v)
 	case OpConstBool:
-		// match: (ConstBool [b])
-		// cond:
-		// result: (MOVDconst [b])
-		for {
-			b := v.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = b
-			return true
-		}
-
+		return rewriteValueS390X_OpConstBool_0(v)
 	case OpConstNil:
-		// match: (ConstNil)
-		// cond:
-		// result: (MOVDconst [0])
-		for {
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = 0
-			return true
-		}
-
+		return rewriteValueS390X_OpConstNil_0(v)
 	case OpCtz32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz32 <t> x)
-		// cond:
-		// result: (SUB (MOVDconst [64]) (FLOGR (MOVWZreg (ANDW <t> (SUBWconst <t> [1] x) (NOTW <t> x)))))
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpS390XSUB)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 64
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
-			v2 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
-			v3 := b.NewValue0(v.Pos, OpS390XANDW, t)
-			v4 := b.NewValue0(v.Pos, OpS390XSUBWconst, t)
-			v4.AuxInt = 1
-			v4.AddArg(x)
-			v3.AddArg(v4)
-			v5 := b.NewValue0(v.Pos, OpS390XNOTW, t)
-			v5.AddArg(x)
-			v3.AddArg(v5)
-			v2.AddArg(v3)
-			v1.AddArg(v2)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpCtz32_0(v)
 	case OpCtz32NonZero:
-		// match: (Ctz32NonZero x)
-		// cond:
-		// result: (Ctz32 x)
-		for {
-			x := v.Args[0]
-			v.reset(OpCtz32)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCtz32NonZero_0(v)
 	case OpCtz64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Ctz64 <t> x)
-		// cond:
-		// result: (SUB (MOVDconst [64]) (FLOGR (AND <t> (SUBconst <t> [1] x) (NOT <t> x))))
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpS390XSUB)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 64
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
-			v2 := b.NewValue0(v.Pos, OpS390XAND, t)
-			v3 := b.NewValue0(v.Pos, OpS390XSUBconst, t)
-			v3.AuxInt = 1
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XNOT, t)
-			v4.AddArg(x)
-			v2.AddArg(v4)
-			v1.AddArg(v2)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpCtz64_0(v)
 	case OpCtz64NonZero:
-		// match: (Ctz64NonZero x)
-		// cond:
-		// result: (Ctz64 x)
-		for {
-			x := v.Args[0]
-			v.reset(OpCtz64)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCtz64NonZero_0(v)
 	case OpCvt32Fto32:
-		// match: (Cvt32Fto32 x)
-		// cond:
-		// result: (CFEBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCFEBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt32Fto32_0(v)
 	case OpCvt32Fto64:
-		// match: (Cvt32Fto64 x)
-		// cond:
-		// result: (CGEBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCGEBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt32Fto64_0(v)
 	case OpCvt32Fto64F:
-		// match: (Cvt32Fto64F x)
-		// cond:
-		// result: (LDEBR x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XLDEBR)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt32Fto64F_0(v)
 	case OpCvt32to32F:
-		// match: (Cvt32to32F x)
-		// cond:
-		// result: (CEFBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCEFBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt32to32F_0(v)
 	case OpCvt32to64F:
-		// match: (Cvt32to64F x)
-		// cond:
-		// result: (CDFBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCDFBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt32to64F_0(v)
 	case OpCvt64Fto32:
-		// match: (Cvt64Fto32 x)
-		// cond:
-		// result: (CFDBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCFDBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt64Fto32_0(v)
 	case OpCvt64Fto32F:
-		// match: (Cvt64Fto32F x)
-		// cond:
-		// result: (LEDBR x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XLEDBR)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt64Fto32F_0(v)
 	case OpCvt64Fto64:
-		// match: (Cvt64Fto64 x)
-		// cond:
-		// result: (CGDBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCGDBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt64Fto64_0(v)
 	case OpCvt64to32F:
-		// match: (Cvt64to32F x)
-		// cond:
-		// result: (CEGBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCEGBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt64to32F_0(v)
 	case OpCvt64to64F:
-		// match: (Cvt64to64F x)
-		// cond:
-		// result: (CDGBRA x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XCDGBRA)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpCvt64to64F_0(v)
 	case OpDiv16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div16 x y)
-		// cond:
-		// result: (DIVW (MOVHreg x) (MOVHreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv16_0(v)
 	case OpDiv16u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div16u x y)
-		// cond:
-		// result: (DIVWU (MOVHZreg x) (MOVHZreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv16u_0(v)
 	case OpDiv32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div32 x y)
-		// cond:
-		// result: (DIVW (MOVWreg x) y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv32_0(v)
 	case OpDiv32F:
-		// match: (Div32F x y)
-		// cond:
-		// result: (FDIVS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFDIVS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv32F_0(v)
 	case OpDiv32u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div32u x y)
-		// cond:
-		// result: (DIVWU (MOVWZreg x) y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv32u_0(v)
 	case OpDiv64:
-		// match: (Div64 x y)
-		// cond:
-		// result: (DIVD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv64_0(v)
 	case OpDiv64F:
-		// match: (Div64F x y)
-		// cond:
-		// result: (FDIV x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFDIV)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv64F_0(v)
 	case OpDiv64u:
-		// match: (Div64u x y)
-		// cond:
-		// result: (DIVDU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVDU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv64u_0(v)
 	case OpDiv8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div8 x y)
-		// cond:
-		// result: (DIVW (MOVBreg x) (MOVBreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv8_0(v)
 	case OpDiv8u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Div8u x y)
-		// cond:
-		// result: (DIVWU (MOVBZreg x) (MOVBZreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XDIVWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpDiv8u_0(v)
 	case OpEq16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq16 x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq16_0(v)
 	case OpEq32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq32 x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq32_0(v)
 	case OpEq32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq32F x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq32F_0(v)
 	case OpEq64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq64 x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq64_0(v)
 	case OpEq64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq64F x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq64F_0(v)
 	case OpEq8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Eq8 x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEq8_0(v)
 	case OpEqB:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (EqB x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEqB_0(v)
 	case OpEqPtr:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (EqPtr x y)
-		// cond:
-		// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDEQ)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpEqPtr_0(v)
 	case OpFloor:
-		// match: (Floor x)
-		// cond:
-		// result: (FIDBR [7] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFIDBR)
-			v.AuxInt = 7
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpFloor_0(v)
 	case OpGeq16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq16 x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq16_0(v)
 	case OpGeq16U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq16U x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq16U_0(v)
 	case OpGeq32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq32 x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq32_0(v)
 	case OpGeq32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq32F x y)
-		// cond:
-		// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGEnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq32F_0(v)
 	case OpGeq32U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq32U x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq32U_0(v)
 	case OpGeq64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq64 x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq64_0(v)
 	case OpGeq64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq64F x y)
-		// cond:
-		// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGEnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq64F_0(v)
 	case OpGeq64U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq64U x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq64U_0(v)
 	case OpGeq8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq8 x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq8_0(v)
 	case OpGeq8U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Geq8U x y)
-		// cond:
-		// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGeq8U_0(v)
 	case OpGetCallerPC:
-		// match: (GetCallerPC)
-		// cond:
-		// result: (LoweredGetCallerPC)
-		for {
-			v.reset(OpS390XLoweredGetCallerPC)
-			return true
-		}
-
+		return rewriteValueS390X_OpGetCallerPC_0(v)
 	case OpGetCallerSP:
-		// match: (GetCallerSP)
-		// cond:
-		// result: (LoweredGetCallerSP)
-		for {
-			v.reset(OpS390XLoweredGetCallerSP)
-			return true
-		}
-
+		return rewriteValueS390X_OpGetCallerSP_0(v)
 	case OpGetClosurePtr:
-		// match: (GetClosurePtr)
-		// cond:
-		// result: (LoweredGetClosurePtr)
-		for {
-			v.reset(OpS390XLoweredGetClosurePtr)
-			return true
-		}
-
+		return rewriteValueS390X_OpGetClosurePtr_0(v)
 	case OpGetG:
-		// match: (GetG mem)
-		// cond:
-		// result: (LoweredGetG mem)
-		for {
-			mem := v.Args[0]
-			v.reset(OpS390XLoweredGetG)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpGetG_0(v)
 	case OpGreater16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater16 x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater16_0(v)
 	case OpGreater16U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater16U x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater16U_0(v)
 	case OpGreater32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater32 x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater32_0(v)
 	case OpGreater32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater32F x y)
-		// cond:
-		// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGTnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater32F_0(v)
 	case OpGreater32U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater32U x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater32U_0(v)
 	case OpGreater64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater64 x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater64_0(v)
 	case OpGreater64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater64F x y)
-		// cond:
-		// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGTnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater64F_0(v)
 	case OpGreater64U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater64U x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater64U_0(v)
 	case OpGreater8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater8 x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater8_0(v)
 	case OpGreater8U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Greater8U x y)
-		// cond:
-		// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpGreater8U_0(v)
 	case OpHmul32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Hmul32 x y)
-		// cond:
-		// result: (SRDconst [32] (MULLD (MOVWreg x) (MOVWreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSRDconst)
-			v.AuxInt = 32
-			v0 := b.NewValue0(v.Pos, OpS390XMULLD, typ.Int64)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpHmul32_0(v)
 	case OpHmul32u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Hmul32u x y)
-		// cond:
-		// result: (SRDconst [32] (MULLD (MOVWZreg x) (MOVWZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSRDconst)
-			v.AuxInt = 32
-			v0 := b.NewValue0(v.Pos, OpS390XMULLD, typ.Int64)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
-			v2.AddArg(y)
-			v0.AddArg(v2)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpHmul32u_0(v)
 	case OpHmul64:
-		// match: (Hmul64 x y)
-		// cond:
-		// result: (MULHD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULHD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpHmul64_0(v)
 	case OpHmul64u:
-		// match: (Hmul64u x y)
-		// cond:
-		// result: (MULHDU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULHDU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpHmul64u_0(v)
 	case OpITab:
-		// match: (ITab (Load ptr mem))
-		// cond:
-		// result: (MOVDload ptr mem)
-		for {
-			v_0 := v.Args[0]
-			if v_0.Op != OpLoad {
-				break
-			}
-			_ = v_0.Args[1]
-			ptr := v_0.Args[0]
-			mem := v_0.Args[1]
-			v.reset(OpS390XMOVDload)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpITab_0(v)
 	case OpInterCall:
-		// match: (InterCall [argwid] entry mem)
-		// cond:
-		// result: (CALLinter [argwid] entry mem)
-		for {
-			argwid := v.AuxInt
-			_ = v.Args[1]
-			entry := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpS390XCALLinter)
-			v.AuxInt = argwid
-			v.AddArg(entry)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpInterCall_0(v)
 	case OpIsInBounds:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (IsInBounds idx len)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPU idx len))
-		for {
-			_ = v.Args[1]
-			idx := v.Args[0]
-			len := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(idx)
-			v2.AddArg(len)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpIsInBounds_0(v)
 	case OpIsNonNil:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (IsNonNil p)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPconst p [0]))
-		for {
-			p := v.Args[0]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPconst, types.TypeFlags)
-			v2.AuxInt = 0
-			v2.AddArg(p)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpIsNonNil_0(v)
 	case OpIsSliceInBounds:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (IsSliceInBounds idx len)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPU idx len))
-		for {
-			_ = v.Args[1]
-			idx := v.Args[0]
-			len := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(idx)
-			v2.AddArg(len)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpIsSliceInBounds_0(v)
 	case OpLeq16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq16 x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq16_0(v)
 	case OpLeq16U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq16U x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq16U_0(v)
 	case OpLeq32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq32 x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq32_0(v)
 	case OpLeq32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq32F x y)
-		// cond:
-		// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGEnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(y)
-			v2.AddArg(x)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq32F_0(v)
 	case OpLeq32U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq32U x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq32U_0(v)
 	case OpLeq64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq64 x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq64_0(v)
 	case OpLeq64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq64F x y)
-		// cond:
-		// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGEnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(y)
-			v2.AddArg(x)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq64F_0(v)
 	case OpLeq64U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq64U x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq64U_0(v)
 	case OpLeq8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq8 x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq8_0(v)
 	case OpLeq8U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Leq8U x y)
-		// cond:
-		// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLeq8U_0(v)
 	case OpLess16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less16 x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess16_0(v)
 	case OpLess16U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less16U x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess16U_0(v)
 	case OpLess32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less32 x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess32_0(v)
 	case OpLess32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less32F x y)
-		// cond:
-		// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGTnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(y)
-			v2.AddArg(x)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess32F_0(v)
 	case OpLess32U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less32U x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess32U_0(v)
 	case OpLess64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less64 x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess64_0(v)
 	case OpLess64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less64F x y)
-		// cond:
-		// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP y x))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDGTnoinv)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(y)
-			v2.AddArg(x)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess64F_0(v)
 	case OpLess64U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less64U x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess64U_0(v)
 	case OpLess8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less8 x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess8_0(v)
 	case OpLess8U:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Less8U x y)
-		// cond:
-		// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDLT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpLess8U_0(v)
 	case OpLoad:
 		return rewriteValueS390X_OpLoad_0(v)
 	case OpLocalAddr:
-		// match: (LocalAddr {sym} base _)
-		// cond:
-		// result: (MOVDaddr {sym} base)
-		for {
-			sym := v.Aux
-			_ = v.Args[1]
-			base := v.Args[0]
-			v.reset(OpS390XMOVDaddr)
-			v.Aux = sym
-			v.AddArg(base)
-			return true
-		}
-
+		return rewriteValueS390X_OpLocalAddr_0(v)
 	case OpLsh16x16:
 		return rewriteValueS390X_OpLsh16x16_0(v)
 	case OpLsh16x32:
@@ -2616,779 +312,99 @@ func rewriteValueS390X(v *Value) bool {
 	case OpLsh8x8:
 		return rewriteValueS390X_OpLsh8x8_0(v)
 	case OpMod16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod16 x y)
-		// cond:
-		// result: (MODW (MOVHreg x) (MOVHreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod16_0(v)
 	case OpMod16u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod16u x y)
-		// cond:
-		// result: (MODWU (MOVHZreg x) (MOVHZreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod16u_0(v)
 	case OpMod32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod32 x y)
-		// cond:
-		// result: (MODW (MOVWreg x) y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod32_0(v)
 	case OpMod32u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod32u x y)
-		// cond:
-		// result: (MODWU (MOVWZreg x) y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod32u_0(v)
 	case OpMod64:
-		// match: (Mod64 x y)
-		// cond:
-		// result: (MODD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod64_0(v)
 	case OpMod64u:
-		// match: (Mod64u x y)
-		// cond:
-		// result: (MODDU x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODDU)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod64u_0(v)
 	case OpMod8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod8 x y)
-		// cond:
-		// result: (MODW (MOVBreg x) (MOVBreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODW)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod8_0(v)
 	case OpMod8u:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Mod8u x y)
-		// cond:
-		// result: (MODWU (MOVBZreg x) (MOVBZreg y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMODWU)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v1.AddArg(y)
-			v.AddArg(v1)
-			return true
-		}
-
+		return rewriteValueS390X_OpMod8u_0(v)
 	case OpMove:
 		return rewriteValueS390X_OpMove_0(v) || rewriteValueS390X_OpMove_1(v)
 	case OpMul16:
-		// match: (Mul16 x y)
-		// cond:
-		// result: (MULLW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULLW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul16_0(v)
 	case OpMul32:
-		// match: (Mul32 x y)
-		// cond:
-		// result: (MULLW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULLW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul32_0(v)
 	case OpMul32F:
-		// match: (Mul32F x y)
-		// cond:
-		// result: (FMULS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFMULS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul32F_0(v)
 	case OpMul64:
-		// match: (Mul64 x y)
-		// cond:
-		// result: (MULLD x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULLD)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul64_0(v)
 	case OpMul64F:
-		// match: (Mul64F x y)
-		// cond:
-		// result: (FMUL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFMUL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul64F_0(v)
 	case OpMul8:
-		// match: (Mul8 x y)
-		// cond:
-		// result: (MULLW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMULLW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpMul8_0(v)
 	case OpNeg16:
-		// match: (Neg16 x)
-		// cond:
-		// result: (NEGW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNEGW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg16_0(v)
 	case OpNeg32:
-		// match: (Neg32 x)
-		// cond:
-		// result: (NEGW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNEGW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg32_0(v)
 	case OpNeg32F:
-		// match: (Neg32F x)
-		// cond:
-		// result: (FNEGS x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFNEGS)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg32F_0(v)
 	case OpNeg64:
-		// match: (Neg64 x)
-		// cond:
-		// result: (NEG x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNEG)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg64_0(v)
 	case OpNeg64F:
-		// match: (Neg64F x)
-		// cond:
-		// result: (FNEG x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFNEG)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg64F_0(v)
 	case OpNeg8:
-		// match: (Neg8 x)
-		// cond:
-		// result: (NEGW x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XNEGW)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeg8_0(v)
 	case OpNeq16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq16 x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq16_0(v)
 	case OpNeq32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq32 x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq32_0(v)
 	case OpNeq32F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq32F x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq32F_0(v)
 	case OpNeq64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq64 x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq64_0(v)
 	case OpNeq64F:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq64F x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq64F_0(v)
 	case OpNeq8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (Neq8 x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeq8_0(v)
 	case OpNeqB:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (NeqB x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
-			v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v3.AddArg(x)
-			v2.AddArg(v3)
-			v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
-			v4.AddArg(y)
-			v2.AddArg(v4)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeqB_0(v)
 	case OpNeqPtr:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (NeqPtr x y)
-		// cond:
-		// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XMOVDNE)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = 0
-			v.AddArg(v0)
-			v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v1.AuxInt = 1
-			v.AddArg(v1)
-			v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
-			v2.AddArg(x)
-			v2.AddArg(y)
-			v.AddArg(v2)
-			return true
-		}
-
+		return rewriteValueS390X_OpNeqPtr_0(v)
 	case OpNilCheck:
-		// match: (NilCheck ptr mem)
-		// cond:
-		// result: (LoweredNilCheck ptr mem)
-		for {
-			_ = v.Args[1]
-			ptr := v.Args[0]
-			mem := v.Args[1]
-			v.reset(OpS390XLoweredNilCheck)
-			v.AddArg(ptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpNilCheck_0(v)
 	case OpNot:
-		// match: (Not x)
-		// cond:
-		// result: (XORWconst [1] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XXORWconst)
-			v.AuxInt = 1
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpNot_0(v)
 	case OpOffPtr:
 		return rewriteValueS390X_OpOffPtr_0(v)
 	case OpOr16:
-		// match: (Or16 x y)
-		// cond:
-		// result: (ORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpOr16_0(v)
 	case OpOr32:
-		// match: (Or32 x y)
-		// cond:
-		// result: (ORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpOr32_0(v)
 	case OpOr64:
-		// match: (Or64 x y)
-		// cond:
-		// result: (OR x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XOR)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpOr64_0(v)
 	case OpOr8:
-		// match: (Or8 x y)
-		// cond:
-		// result: (ORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpOr8_0(v)
 	case OpOrB:
-		// match: (OrB x y)
-		// cond:
-		// result: (ORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpOrB_0(v)
 	case OpPopCount16:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount16 x)
-		// cond:
-		// result: (MOVBZreg (SumBytes2 (POPCNT <typ.UInt16> x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v0 := b.NewValue0(v.Pos, OpS390XSumBytes2, typ.UInt8)
-			v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt16)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpPopCount16_0(v)
 	case OpPopCount32:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount32 x)
-		// cond:
-		// result: (MOVBZreg (SumBytes4 (POPCNT <typ.UInt32> x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v0 := b.NewValue0(v.Pos, OpS390XSumBytes4, typ.UInt8)
-			v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt32)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpPopCount32_0(v)
 	case OpPopCount64:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount64 x)
-		// cond:
-		// result: (MOVBZreg (SumBytes8 (POPCNT <typ.UInt64> x)))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v0 := b.NewValue0(v.Pos, OpS390XSumBytes8, typ.UInt8)
-			v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt64)
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpPopCount64_0(v)
 	case OpPopCount8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (PopCount8 x)
-		// cond:
-		// result: (POPCNT (MOVBZreg x))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XPOPCNT)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpPopCount8_0(v)
 	case OpRotateLeft32:
-		// match: (RotateLeft32 x y)
-		// cond:
-		// result: (RLL x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XRLL)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpRotateLeft32_0(v)
 	case OpRotateLeft64:
-		// match: (RotateLeft64 x y)
-		// cond:
-		// result: (RLLG x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XRLLG)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpRotateLeft64_0(v)
 	case OpRound:
-		// match: (Round x)
-		// cond:
-		// result: (FIDBR [1] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFIDBR)
-			v.AuxInt = 1
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpRound_0(v)
 	case OpRound32F:
-		// match: (Round32F x)
-		// cond:
-		// result: (LoweredRound32F x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XLoweredRound32F)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpRound32F_0(v)
 	case OpRound64F:
-		// match: (Round64F x)
-		// cond:
-		// result: (LoweredRound64F x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XLoweredRound64F)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpRound64F_0(v)
 	case OpRoundToEven:
-		// match: (RoundToEven x)
-		// cond:
-		// result: (FIDBR [4] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFIDBR)
-			v.AuxInt = 4
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpRoundToEven_0(v)
 	case OpRsh16Ux16:
 		return rewriteValueS390X_OpRsh16Ux16_0(v)
 	case OpRsh16Ux32:
@@ -3520,101 +536,19 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XFNEGS:
 		return rewriteValueS390X_OpS390XFNEGS_0(v)
 	case OpS390XFSUB:
-		// match: (FSUB (FMUL y z) x)
-		// cond:
-		// result: (FMSUB x y z)
-		for {
-			_ = v.Args[1]
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XFMUL {
-				break
-			}
-			_ = v_0.Args[1]
-			y := v_0.Args[0]
-			z := v_0.Args[1]
-			x := v.Args[1]
-			v.reset(OpS390XFMSUB)
-			v.AddArg(x)
-			v.AddArg(y)
-			v.AddArg(z)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XFSUB_0(v)
 	case OpS390XFSUBS:
-		// match: (FSUBS (FMULS y z) x)
-		// cond:
-		// result: (FMSUBS x y z)
-		for {
-			_ = v.Args[1]
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XFMULS {
-				break
-			}
-			_ = v_0.Args[1]
-			y := v_0.Args[0]
-			z := v_0.Args[1]
-			x := v.Args[1]
-			v.reset(OpS390XFMSUBS)
-			v.AddArg(x)
-			v.AddArg(y)
-			v.AddArg(z)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XFSUBS_0(v)
 	case OpS390XLDGR:
 		return rewriteValueS390X_OpS390XLDGR_0(v)
 	case OpS390XLEDBR:
 		return rewriteValueS390X_OpS390XLEDBR_0(v)
 	case OpS390XLGDR:
-		// match: (LGDR (LDGR x))
-		// cond:
-		// result: (MOVDreg x)
-		for {
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XLDGR {
-				break
-			}
-			x := v_0.Args[0]
-			v.reset(OpS390XMOVDreg)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XLGDR_0(v)
 	case OpS390XLoweredRound32F:
-		// match: (LoweredRound32F x:(FMOVSconst))
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			if x.Op != OpS390XFMOVSconst {
-				break
-			}
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XLoweredRound32F_0(v)
 	case OpS390XLoweredRound64F:
-		// match: (LoweredRound64F x:(FMOVDconst))
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			if x.Op != OpS390XFMOVDconst {
-				break
-			}
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XLoweredRound64F_0(v)
 	case OpS390XMOVBZload:
 		return rewriteValueS390X_OpS390XMOVBZload_0(v)
 	case OpS390XMOVBZloadidx:
@@ -3720,59 +654,11 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XNEG:
 		return rewriteValueS390X_OpS390XNEG_0(v)
 	case OpS390XNEGW:
-		// match: (NEGW (MOVDconst [c]))
-		// cond:
-		// result: (MOVDconst [int64(int32(-c))])
-		for {
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XMOVDconst {
-				break
-			}
-			c := v_0.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = int64(int32(-c))
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XNEGW_0(v)
 	case OpS390XNOT:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (NOT x)
-		// cond: true
-		// result: (XOR (MOVDconst [-1]) x)
-		for {
-			x := v.Args[0]
-			if !(true) {
-				break
-			}
-			v.reset(OpS390XXOR)
-			v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
-			v0.AuxInt = -1
-			v.AddArg(v0)
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XNOT_0(v)
 	case OpS390XNOTW:
-		// match: (NOTW x)
-		// cond: true
-		// result: (XORWconst [-1] x)
-		for {
-			x := v.Args[0]
-			if !(true) {
-				break
-			}
-			v.reset(OpS390XXORWconst)
-			v.AuxInt = -1
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XNOTW_0(v)
 	case OpS390XOR:
 		return rewriteValueS390X_OpS390XOR_0(v) || rewriteValueS390X_OpS390XOR_1(v) || rewriteValueS390X_OpS390XOR_2(v) || rewriteValueS390X_OpS390XOR_3(v) || rewriteValueS390X_OpS390XOR_4(v) || rewriteValueS390X_OpS390XOR_5(v) || rewriteValueS390X_OpS390XOR_6(v) || rewriteValueS390X_OpS390XOR_7(v) || rewriteValueS390X_OpS390XOR_8(v) || rewriteValueS390X_OpS390XOR_9(v) || rewriteValueS390X_OpS390XOR_10(v) || rewriteValueS390X_OpS390XOR_11(v) || rewriteValueS390X_OpS390XOR_12(v) || rewriteValueS390X_OpS390XOR_13(v) || rewriteValueS390X_OpS390XOR_14(v) || rewriteValueS390X_OpS390XOR_15(v)
 	case OpS390XORW:
@@ -3786,43 +672,9 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XORload:
 		return rewriteValueS390X_OpS390XORload_0(v)
 	case OpS390XRLL:
-		// match: (RLL x (MOVDconst [c]))
-		// cond:
-		// result: (RLLconst x [c&31])
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpS390XMOVDconst {
-				break
-			}
-			c := v_1.AuxInt
-			v.reset(OpS390XRLLconst)
-			v.AuxInt = c & 31
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XRLL_0(v)
 	case OpS390XRLLG:
-		// match: (RLLG x (MOVDconst [c]))
-		// cond:
-		// result: (RLLGconst x [c&63])
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			v_1 := v.Args[1]
-			if v_1.Op != OpS390XMOVDconst {
-				break
-			}
-			c := v_1.AuxInt
-			v.reset(OpS390XRLLGconst)
-			v.AuxInt = c & 63
-			v.AddArg(x)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XRLLG_0(v)
 	case OpS390XSLD:
 		return rewriteValueS390X_OpS390XSLD_0(v) || rewriteValueS390X_OpS390XSLD_1(v)
 	case OpS390XSLW:
@@ -3830,123 +682,21 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XSRAD:
 		return rewriteValueS390X_OpS390XSRAD_0(v) || rewriteValueS390X_OpS390XSRAD_1(v)
 	case OpS390XSRADconst:
-		// match: (SRADconst [c] (MOVDconst [d]))
-		// cond:
-		// result: (MOVDconst [d>>uint64(c)])
-		for {
-			c := v.AuxInt
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XMOVDconst {
-				break
-			}
-			d := v_0.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = d >> uint64(c)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XSRADconst_0(v)
 	case OpS390XSRAW:
 		return rewriteValueS390X_OpS390XSRAW_0(v) || rewriteValueS390X_OpS390XSRAW_1(v)
 	case OpS390XSRAWconst:
-		// match: (SRAWconst [c] (MOVDconst [d]))
-		// cond:
-		// result: (MOVDconst [int64(int32(d))>>uint64(c)])
-		for {
-			c := v.AuxInt
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XMOVDconst {
-				break
-			}
-			d := v_0.AuxInt
-			v.reset(OpS390XMOVDconst)
-			v.AuxInt = int64(int32(d)) >> uint64(c)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XSRAWconst_0(v)
 	case OpS390XSRD:
 		return rewriteValueS390X_OpS390XSRD_0(v) || rewriteValueS390X_OpS390XSRD_1(v)
 	case OpS390XSRDconst:
-		b := v.Block
-		_ = b
-		// match: (SRDconst [1] (SLDconst [1] (LGDR <t> x)))
-		// cond:
-		// result: (LGDR <t> (LPDFR <x.Type> x))
-		for {
-			if v.AuxInt != 1 {
-				break
-			}
-			v_0 := v.Args[0]
-			if v_0.Op != OpS390XSLDconst {
-				break
-			}
-			if v_0.AuxInt != 1 {
-				break
-			}
-			v_0_0 := v_0.Args[0]
-			if v_0_0.Op != OpS390XLGDR {
-				break
-			}
-			t := v_0_0.Type
-			x := v_0_0.Args[0]
-			v.reset(OpS390XLGDR)
-			v.Type = t
-			v0 := b.NewValue0(v.Pos, OpS390XLPDFR, x.Type)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XSRDconst_0(v)
 	case OpS390XSRW:
 		return rewriteValueS390X_OpS390XSRW_0(v) || rewriteValueS390X_OpS390XSRW_1(v)
 	case OpS390XSTM2:
 		return rewriteValueS390X_OpS390XSTM2_0(v)
 	case OpS390XSTMG2:
-		// match: (STMG2 [i] {s} p w2 w3 x:(STMG2 [i-16] {s} p w0 w1 mem))
-		// cond: x.Uses == 1 && is20Bit(i-16) && clobber(x)
-		// result: (STMG4 [i-16] {s} p w0 w1 w2 w3 mem)
-		for {
-			i := v.AuxInt
-			s := v.Aux
-			_ = v.Args[3]
-			p := v.Args[0]
-			w2 := v.Args[1]
-			w3 := v.Args[2]
-			x := v.Args[3]
-			if x.Op != OpS390XSTMG2 {
-				break
-			}
-			if x.AuxInt != i-16 {
-				break
-			}
-			if x.Aux != s {
-				break
-			}
-			_ = x.Args[3]
-			if p != x.Args[0] {
-				break
-			}
-			w0 := x.Args[1]
-			w1 := x.Args[2]
-			mem := x.Args[3]
-			if !(x.Uses == 1 && is20Bit(i-16) && clobber(x)) {
-				break
-			}
-			v.reset(OpS390XSTMG4)
-			v.AuxInt = i - 16
-			v.Aux = s
-			v.AddArg(p)
-			v.AddArg(w0)
-			v.AddArg(w1)
-			v.AddArg(w2)
-			v.AddArg(w3)
-			v.AddArg(mem)
-			return true
-		}
-		return false
-
+		return rewriteValueS390X_OpS390XSTMG2_0(v)
 	case OpS390XSUB:
 		return rewriteValueS390X_OpS390XSUB_0(v)
 	case OpS390XSUBW:
@@ -3960,66 +710,11 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XSUBload:
 		return rewriteValueS390X_OpS390XSUBload_0(v)
 	case OpS390XSumBytes2:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (SumBytes2 x)
-		// cond:
-		// result: (ADDW (SRWconst <typ.UInt8> x [8]) x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XADDW)
-			v0 := b.NewValue0(v.Pos, OpS390XSRWconst, typ.UInt8)
-			v0.AuxInt = 8
-			v0.AddArg(x)
-			v.AddArg(v0)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpS390XSumBytes2_0(v)
 	case OpS390XSumBytes4:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (SumBytes4 x)
-		// cond:
-		// result: (SumBytes2 (ADDW <typ.UInt16> (SRWconst <typ.UInt16> x [16]) x))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XSumBytes2)
-			v0 := b.NewValue0(v.Pos, OpS390XADDW, typ.UInt16)
-			v1 := b.NewValue0(v.Pos, OpS390XSRWconst, typ.UInt16)
-			v1.AuxInt = 16
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpS390XSumBytes4_0(v)
 	case OpS390XSumBytes8:
-		b := v.Block
-		_ = b
-		typ := &b.Func.Config.Types
-		_ = typ
-		// match: (SumBytes8 x)
-		// cond:
-		// result: (SumBytes4 (ADDW <typ.UInt32> (SRDconst <typ.UInt32> x [32]) x))
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XSumBytes4)
-			v0 := b.NewValue0(v.Pos, OpS390XADDW, typ.UInt32)
-			v1 := b.NewValue0(v.Pos, OpS390XSRDconst, typ.UInt32)
-			v1.AuxInt = 32
-			v1.AddArg(x)
-			v0.AddArg(v1)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpS390XSumBytes8_0(v)
 	case OpS390XXOR:
 		return rewriteValueS390X_OpS390XXOR_0(v) || rewriteValueS390X_OpS390XXOR_1(v)
 	case OpS390XXORW:
@@ -4037,442 +732,2629 @@ func rewriteValueS390X(v *Value) bool {
 	case OpSelect1:
 		return rewriteValueS390X_OpSelect1_0(v)
 	case OpSignExt16to32:
-		// match: (SignExt16to32 x)
-		// cond:
-		// result: (MOVHreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVHreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt16to32_0(v)
 	case OpSignExt16to64:
-		// match: (SignExt16to64 x)
-		// cond:
-		// result: (MOVHreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVHreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt16to64_0(v)
 	case OpSignExt32to64:
-		// match: (SignExt32to64 x)
-		// cond:
-		// result: (MOVWreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVWreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt32to64_0(v)
 	case OpSignExt8to16:
-		// match: (SignExt8to16 x)
-		// cond:
-		// result: (MOVBreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt8to16_0(v)
 	case OpSignExt8to32:
-		// match: (SignExt8to32 x)
-		// cond:
-		// result: (MOVBreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt8to32_0(v)
 	case OpSignExt8to64:
-		// match: (SignExt8to64 x)
-		// cond:
-		// result: (MOVBreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSignExt8to64_0(v)
 	case OpSlicemask:
-		b := v.Block
-		_ = b
-		// match: (Slicemask <t> x)
-		// cond:
-		// result: (SRADconst (NEG <t> x) [63])
-		for {
-			t := v.Type
-			x := v.Args[0]
-			v.reset(OpS390XSRADconst)
-			v.AuxInt = 63
-			v0 := b.NewValue0(v.Pos, OpS390XNEG, t)
-			v0.AddArg(x)
-			v.AddArg(v0)
-			return true
-		}
-
+		return rewriteValueS390X_OpSlicemask_0(v)
 	case OpSqrt:
-		// match: (Sqrt x)
-		// cond:
-		// result: (FSQRT x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFSQRT)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpSqrt_0(v)
 	case OpStaticCall:
-		// match: (StaticCall [argwid] {target} mem)
-		// cond:
-		// result: (CALLstatic [argwid] {target} mem)
-		for {
-			argwid := v.AuxInt
-			target := v.Aux
-			mem := v.Args[0]
-			v.reset(OpS390XCALLstatic)
-			v.AuxInt = argwid
-			v.Aux = target
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpStaticCall_0(v)
 	case OpStore:
 		return rewriteValueS390X_OpStore_0(v)
 	case OpSub16:
-		// match: (Sub16 x y)
-		// cond:
-		// result: (SUBW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSUBW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub16_0(v)
 	case OpSub32:
-		// match: (Sub32 x y)
-		// cond:
-		// result: (SUBW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSUBW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub32_0(v)
 	case OpSub32F:
-		// match: (Sub32F x y)
-		// cond:
-		// result: (FSUBS x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFSUBS)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub32F_0(v)
 	case OpSub64:
-		// match: (Sub64 x y)
-		// cond:
-		// result: (SUB x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSUB)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub64_0(v)
 	case OpSub64F:
-		// match: (Sub64F x y)
-		// cond:
-		// result: (FSUB x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XFSUB)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub64F_0(v)
 	case OpSub8:
-		// match: (Sub8 x y)
-		// cond:
-		// result: (SUBW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSUBW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSub8_0(v)
 	case OpSubPtr:
-		// match: (SubPtr x y)
-		// cond:
-		// result: (SUB x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XSUB)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpSubPtr_0(v)
 	case OpTrunc:
-		// match: (Trunc x)
-		// cond:
-		// result: (FIDBR [5] x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XFIDBR)
-			v.AuxInt = 5
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc_0(v)
 	case OpTrunc16to8:
-		// match: (Trunc16to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc16to8_0(v)
 	case OpTrunc32to16:
-		// match: (Trunc32to16 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc32to16_0(v)
 	case OpTrunc32to8:
-		// match: (Trunc32to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc32to8_0(v)
 	case OpTrunc64to16:
-		// match: (Trunc64to16 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc64to16_0(v)
 	case OpTrunc64to32:
-		// match: (Trunc64to32 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc64to32_0(v)
 	case OpTrunc64to8:
-		// match: (Trunc64to8 x)
-		// cond:
-		// result: x
-		for {
-			x := v.Args[0]
-			v.reset(OpCopy)
-			v.Type = x.Type
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpTrunc64to8_0(v)
 	case OpWB:
-		// match: (WB {fn} destptr srcptr mem)
-		// cond:
-		// result: (LoweredWB {fn} destptr srcptr mem)
-		for {
-			fn := v.Aux
-			_ = v.Args[2]
-			destptr := v.Args[0]
-			srcptr := v.Args[1]
-			mem := v.Args[2]
-			v.reset(OpS390XLoweredWB)
-			v.Aux = fn
-			v.AddArg(destptr)
-			v.AddArg(srcptr)
-			v.AddArg(mem)
-			return true
-		}
-
+		return rewriteValueS390X_OpWB_0(v)
 	case OpXor16:
-		// match: (Xor16 x y)
-		// cond:
-		// result: (XORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XXORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpXor16_0(v)
 	case OpXor32:
-		// match: (Xor32 x y)
-		// cond:
-		// result: (XORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XXORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpXor32_0(v)
 	case OpXor64:
-		// match: (Xor64 x y)
-		// cond:
-		// result: (XOR x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XXOR)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpXor64_0(v)
 	case OpXor8:
-		// match: (Xor8 x y)
-		// cond:
-		// result: (XORW x y)
-		for {
-			_ = v.Args[1]
-			x := v.Args[0]
-			y := v.Args[1]
-			v.reset(OpS390XXORW)
-			v.AddArg(x)
-			v.AddArg(y)
-			return true
-		}
-
+		return rewriteValueS390X_OpXor8_0(v)
 	case OpZero:
 		return rewriteValueS390X_OpZero_0(v) || rewriteValueS390X_OpZero_1(v)
 	case OpZeroExt16to32:
-		// match: (ZeroExt16to32 x)
-		// cond:
-		// result: (MOVHZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVHZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt16to32_0(v)
 	case OpZeroExt16to64:
-		// match: (ZeroExt16to64 x)
-		// cond:
-		// result: (MOVHZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVHZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt16to64_0(v)
 	case OpZeroExt32to64:
-		// match: (ZeroExt32to64 x)
-		// cond:
-		// result: (MOVWZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVWZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt32to64_0(v)
 	case OpZeroExt8to16:
-		// match: (ZeroExt8to16 x)
-		// cond:
-		// result: (MOVBZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt8to16_0(v)
 	case OpZeroExt8to32:
-		// match: (ZeroExt8to32 x)
-		// cond:
-		// result: (MOVBZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt8to32_0(v)
 	case OpZeroExt8to64:
-		// match: (ZeroExt8to64 x)
-		// cond:
-		// result: (MOVBZreg x)
-		for {
-			x := v.Args[0]
-			v.reset(OpS390XMOVBZreg)
-			v.AddArg(x)
-			return true
-		}
-
+		return rewriteValueS390X_OpZeroExt8to64_0(v)
 	}
 	return false
+}
+func rewriteValueS390X_OpAdd16_0(v *Value) bool {
+	// match: (Add16 x y)
+	// cond:
+	// result: (ADDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAdd32_0(v *Value) bool {
+	// match: (Add32 x y)
+	// cond:
+	// result: (ADDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAdd32F_0(v *Value) bool {
+	// match: (Add32F x y)
+	// cond:
+	// result: (FADDS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFADDS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAdd64_0(v *Value) bool {
+	// match: (Add64 x y)
+	// cond:
+	// result: (ADD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAdd64F_0(v *Value) bool {
+	// match: (Add64F x y)
+	// cond:
+	// result: (FADD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFADD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAdd8_0(v *Value) bool {
+	// match: (Add8 x y)
+	// cond:
+	// result: (ADDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAddPtr_0(v *Value) bool {
+	// match: (AddPtr x y)
+	// cond:
+	// result: (ADD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAddr_0(v *Value) bool {
+	// match: (Addr {sym} base)
+	// cond:
+	// result: (MOVDaddr {sym} base)
+	for {
+		sym := v.Aux
+		base := v.Args[0]
+		v.reset(OpS390XMOVDaddr)
+		v.Aux = sym
+		v.AddArg(base)
+		return true
+	}
+}
+func rewriteValueS390X_OpAnd16_0(v *Value) bool {
+	// match: (And16 x y)
+	// cond:
+	// result: (ANDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XANDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAnd32_0(v *Value) bool {
+	// match: (And32 x y)
+	// cond:
+	// result: (ANDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XANDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAnd64_0(v *Value) bool {
+	// match: (And64 x y)
+	// cond:
+	// result: (AND x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XAND)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAnd8_0(v *Value) bool {
+	// match: (And8 x y)
+	// cond:
+	// result: (ANDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XANDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAndB_0(v *Value) bool {
+	// match: (AndB x y)
+	// cond:
+	// result: (ANDW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XANDW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicAdd32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicAdd32 ptr val mem)
+	// cond:
+	// result: (AddTupleFirst32 val (LAA ptr val mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XAddTupleFirst32)
+		v.AddArg(val)
+		v0 := b.NewValue0(v.Pos, OpS390XLAA, types.NewTuple(typ.UInt32, types.TypeMem))
+		v0.AddArg(ptr)
+		v0.AddArg(val)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicAdd64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (AtomicAdd64 ptr val mem)
+	// cond:
+	// result: (AddTupleFirst64 val (LAAG ptr val mem))
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XAddTupleFirst64)
+		v.AddArg(val)
+		v0 := b.NewValue0(v.Pos, OpS390XLAAG, types.NewTuple(typ.UInt64, types.TypeMem))
+		v0.AddArg(ptr)
+		v0.AddArg(val)
+		v0.AddArg(mem)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicCompareAndSwap32_0(v *Value) bool {
+	// match: (AtomicCompareAndSwap32 ptr old new_ mem)
+	// cond:
+	// result: (LoweredAtomicCas32 ptr old new_ mem)
+	for {
+		_ = v.Args[3]
+		ptr := v.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		v.reset(OpS390XLoweredAtomicCas32)
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicCompareAndSwap64_0(v *Value) bool {
+	// match: (AtomicCompareAndSwap64 ptr old new_ mem)
+	// cond:
+	// result: (LoweredAtomicCas64 ptr old new_ mem)
+	for {
+		_ = v.Args[3]
+		ptr := v.Args[0]
+		old := v.Args[1]
+		new_ := v.Args[2]
+		mem := v.Args[3]
+		v.reset(OpS390XLoweredAtomicCas64)
+		v.AddArg(ptr)
+		v.AddArg(old)
+		v.AddArg(new_)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicExchange32_0(v *Value) bool {
+	// match: (AtomicExchange32 ptr val mem)
+	// cond:
+	// result: (LoweredAtomicExchange32 ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XLoweredAtomicExchange32)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicExchange64_0(v *Value) bool {
+	// match: (AtomicExchange64 ptr val mem)
+	// cond:
+	// result: (LoweredAtomicExchange64 ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XLoweredAtomicExchange64)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicLoad32_0(v *Value) bool {
+	// match: (AtomicLoad32 ptr mem)
+	// cond:
+	// result: (MOVWZatomicload ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpS390XMOVWZatomicload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicLoad64_0(v *Value) bool {
+	// match: (AtomicLoad64 ptr mem)
+	// cond:
+	// result: (MOVDatomicload ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpS390XMOVDatomicload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicLoadPtr_0(v *Value) bool {
+	// match: (AtomicLoadPtr ptr mem)
+	// cond:
+	// result: (MOVDatomicload ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpS390XMOVDatomicload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicStore32_0(v *Value) bool {
+	// match: (AtomicStore32 ptr val mem)
+	// cond:
+	// result: (MOVWatomicstore ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XMOVWatomicstore)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicStore64_0(v *Value) bool {
+	// match: (AtomicStore64 ptr val mem)
+	// cond:
+	// result: (MOVDatomicstore ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XMOVDatomicstore)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAtomicStorePtrNoWB_0(v *Value) bool {
+	// match: (AtomicStorePtrNoWB ptr val mem)
+	// cond:
+	// result: (MOVDatomicstore ptr val mem)
+	for {
+		_ = v.Args[2]
+		ptr := v.Args[0]
+		val := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XMOVDatomicstore)
+		v.AddArg(ptr)
+		v.AddArg(val)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpAvg64u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Avg64u <t> x y)
+	// cond:
+	// result: (ADD (SRDconst <t> (SUB <t> x y) [1]) y)
+	for {
+		t := v.Type
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XADD)
+		v0 := b.NewValue0(v.Pos, OpS390XSRDconst, t)
+		v0.AuxInt = 1
+		v1 := b.NewValue0(v.Pos, OpS390XSUB, t)
+		v1.AddArg(x)
+		v1.AddArg(y)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpBitLen64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (BitLen64 x)
+	// cond:
+	// result: (SUB (MOVDconst [64]) (FLOGR x))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XSUB)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 64
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
+		v1.AddArg(x)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpBswap32_0(v *Value) bool {
+	// match: (Bswap32 x)
+	// cond:
+	// result: (MOVWBR x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVWBR)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpBswap64_0(v *Value) bool {
+	// match: (Bswap64 x)
+	// cond:
+	// result: (MOVDBR x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVDBR)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCeil_0(v *Value) bool {
+	// match: (Ceil x)
+	// cond:
+	// result: (FIDBR [6] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFIDBR)
+		v.AuxInt = 6
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpClosureCall_0(v *Value) bool {
+	// match: (ClosureCall [argwid] entry closure mem)
+	// cond:
+	// result: (CALLclosure [argwid] entry closure mem)
+	for {
+		argwid := v.AuxInt
+		_ = v.Args[2]
+		entry := v.Args[0]
+		closure := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XCALLclosure)
+		v.AuxInt = argwid
+		v.AddArg(entry)
+		v.AddArg(closure)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpCom16_0(v *Value) bool {
+	// match: (Com16 x)
+	// cond:
+	// result: (NOTW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNOTW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCom32_0(v *Value) bool {
+	// match: (Com32 x)
+	// cond:
+	// result: (NOTW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNOTW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCom64_0(v *Value) bool {
+	// match: (Com64 x)
+	// cond:
+	// result: (NOT x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNOT)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCom8_0(v *Value) bool {
+	// match: (Com8 x)
+	// cond:
+	// result: (NOTW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNOTW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpConst16_0(v *Value) bool {
+	// match: (Const16 [val])
+	// cond:
+	// result: (MOVDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConst32_0(v *Value) bool {
+	// match: (Const32 [val])
+	// cond:
+	// result: (MOVDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConst32F_0(v *Value) bool {
+	// match: (Const32F [val])
+	// cond:
+	// result: (FMOVSconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XFMOVSconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConst64_0(v *Value) bool {
+	// match: (Const64 [val])
+	// cond:
+	// result: (MOVDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConst64F_0(v *Value) bool {
+	// match: (Const64F [val])
+	// cond:
+	// result: (FMOVDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XFMOVDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConst8_0(v *Value) bool {
+	// match: (Const8 [val])
+	// cond:
+	// result: (MOVDconst [val])
+	for {
+		val := v.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = val
+		return true
+	}
+}
+func rewriteValueS390X_OpConstBool_0(v *Value) bool {
+	// match: (ConstBool [b])
+	// cond:
+	// result: (MOVDconst [b])
+	for {
+		b := v.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = b
+		return true
+	}
+}
+func rewriteValueS390X_OpConstNil_0(v *Value) bool {
+	// match: (ConstNil)
+	// cond:
+	// result: (MOVDconst [0])
+	for {
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = 0
+		return true
+	}
+}
+func rewriteValueS390X_OpCtz32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz32 <t> x)
+	// cond:
+	// result: (SUB (MOVDconst [64]) (FLOGR (MOVWZreg (ANDW <t> (SUBWconst <t> [1] x) (NOTW <t> x)))))
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpS390XSUB)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 64
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
+		v2 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
+		v3 := b.NewValue0(v.Pos, OpS390XANDW, t)
+		v4 := b.NewValue0(v.Pos, OpS390XSUBWconst, t)
+		v4.AuxInt = 1
+		v4.AddArg(x)
+		v3.AddArg(v4)
+		v5 := b.NewValue0(v.Pos, OpS390XNOTW, t)
+		v5.AddArg(x)
+		v3.AddArg(v5)
+		v2.AddArg(v3)
+		v1.AddArg(v2)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpCtz32NonZero_0(v *Value) bool {
+	// match: (Ctz32NonZero x)
+	// cond:
+	// result: (Ctz32 x)
+	for {
+		x := v.Args[0]
+		v.reset(OpCtz32)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCtz64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Ctz64 <t> x)
+	// cond:
+	// result: (SUB (MOVDconst [64]) (FLOGR (AND <t> (SUBconst <t> [1] x) (NOT <t> x))))
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpS390XSUB)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 64
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XFLOGR, typ.UInt64)
+		v2 := b.NewValue0(v.Pos, OpS390XAND, t)
+		v3 := b.NewValue0(v.Pos, OpS390XSUBconst, t)
+		v3.AuxInt = 1
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XNOT, t)
+		v4.AddArg(x)
+		v2.AddArg(v4)
+		v1.AddArg(v2)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpCtz64NonZero_0(v *Value) bool {
+	// match: (Ctz64NonZero x)
+	// cond:
+	// result: (Ctz64 x)
+	for {
+		x := v.Args[0]
+		v.reset(OpCtz64)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt32Fto32_0(v *Value) bool {
+	// match: (Cvt32Fto32 x)
+	// cond:
+	// result: (CFEBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCFEBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt32Fto64_0(v *Value) bool {
+	// match: (Cvt32Fto64 x)
+	// cond:
+	// result: (CGEBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCGEBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt32Fto64F_0(v *Value) bool {
+	// match: (Cvt32Fto64F x)
+	// cond:
+	// result: (LDEBR x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XLDEBR)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt32to32F_0(v *Value) bool {
+	// match: (Cvt32to32F x)
+	// cond:
+	// result: (CEFBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCEFBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt32to64F_0(v *Value) bool {
+	// match: (Cvt32to64F x)
+	// cond:
+	// result: (CDFBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCDFBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt64Fto32_0(v *Value) bool {
+	// match: (Cvt64Fto32 x)
+	// cond:
+	// result: (CFDBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCFDBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt64Fto32F_0(v *Value) bool {
+	// match: (Cvt64Fto32F x)
+	// cond:
+	// result: (LEDBR x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XLEDBR)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt64Fto64_0(v *Value) bool {
+	// match: (Cvt64Fto64 x)
+	// cond:
+	// result: (CGDBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCGDBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt64to32F_0(v *Value) bool {
+	// match: (Cvt64to32F x)
+	// cond:
+	// result: (CEGBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCEGBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpCvt64to64F_0(v *Value) bool {
+	// match: (Cvt64to64F x)
+	// cond:
+	// result: (CDGBRA x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XCDGBRA)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div16 x y)
+	// cond:
+	// result: (DIVW (MOVHreg x) (MOVHreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv16u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div16u x y)
+	// cond:
+	// result: (DIVWU (MOVHZreg x) (MOVHZreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div32 x y)
+	// cond:
+	// result: (DIVW (MOVWreg x) y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv32F_0(v *Value) bool {
+	// match: (Div32F x y)
+	// cond:
+	// result: (FDIVS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFDIVS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv32u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div32u x y)
+	// cond:
+	// result: (DIVWU (MOVWZreg x) y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv64_0(v *Value) bool {
+	// match: (Div64 x y)
+	// cond:
+	// result: (DIVD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv64F_0(v *Value) bool {
+	// match: (Div64F x y)
+	// cond:
+	// result: (FDIV x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFDIV)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv64u_0(v *Value) bool {
+	// match: (Div64u x y)
+	// cond:
+	// result: (DIVDU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVDU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div8 x y)
+	// cond:
+	// result: (DIVW (MOVBreg x) (MOVBreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpDiv8u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Div8u x y)
+	// cond:
+	// result: (DIVWU (MOVBZreg x) (MOVBZreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XDIVWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq16 x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq32 x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq32F x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq64 x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq64F x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Eq8 x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEqB_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (EqB x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpEqPtr_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (EqPtr x y)
+	// cond:
+	// result: (MOVDEQ (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDEQ)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpFloor_0(v *Value) bool {
+	// match: (Floor x)
+	// cond:
+	// result: (FIDBR [7] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFIDBR)
+		v.AuxInt = 7
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq16 x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq16U x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq32 x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq32F x y)
+	// cond:
+	// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGEnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq32U x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq64 x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq64F x y)
+	// cond:
+	// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGEnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq64U x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq8 x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGeq8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Geq8U x y)
+	// cond:
+	// result: (MOVDGE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGetCallerPC_0(v *Value) bool {
+	// match: (GetCallerPC)
+	// cond:
+	// result: (LoweredGetCallerPC)
+	for {
+		v.reset(OpS390XLoweredGetCallerPC)
+		return true
+	}
+}
+func rewriteValueS390X_OpGetCallerSP_0(v *Value) bool {
+	// match: (GetCallerSP)
+	// cond:
+	// result: (LoweredGetCallerSP)
+	for {
+		v.reset(OpS390XLoweredGetCallerSP)
+		return true
+	}
+}
+func rewriteValueS390X_OpGetClosurePtr_0(v *Value) bool {
+	// match: (GetClosurePtr)
+	// cond:
+	// result: (LoweredGetClosurePtr)
+	for {
+		v.reset(OpS390XLoweredGetClosurePtr)
+		return true
+	}
+}
+func rewriteValueS390X_OpGetG_0(v *Value) bool {
+	// match: (GetG mem)
+	// cond:
+	// result: (LoweredGetG mem)
+	for {
+		mem := v.Args[0]
+		v.reset(OpS390XLoweredGetG)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater16 x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater16U x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater32 x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater32F x y)
+	// cond:
+	// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGTnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater32U x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater64 x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater64F x y)
+	// cond:
+	// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGTnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater64U x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater8 x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpGreater8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Greater8U x y)
+	// cond:
+	// result: (MOVDGT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpHmul32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Hmul32 x y)
+	// cond:
+	// result: (SRDconst [32] (MULLD (MOVWreg x) (MOVWreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSRDconst)
+		v.AuxInt = 32
+		v0 := b.NewValue0(v.Pos, OpS390XMULLD, typ.Int64)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpHmul32u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Hmul32u x y)
+	// cond:
+	// result: (SRDconst [32] (MULLD (MOVWZreg x) (MOVWZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSRDconst)
+		v.AuxInt = 32
+		v0 := b.NewValue0(v.Pos, OpS390XMULLD, typ.Int64)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
+		v2.AddArg(y)
+		v0.AddArg(v2)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpHmul64_0(v *Value) bool {
+	// match: (Hmul64 x y)
+	// cond:
+	// result: (MULHD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULHD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpHmul64u_0(v *Value) bool {
+	// match: (Hmul64u x y)
+	// cond:
+	// result: (MULHDU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULHDU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpITab_0(v *Value) bool {
+	// match: (ITab (Load ptr mem))
+	// cond:
+	// result: (MOVDload ptr mem)
+	for {
+		v_0 := v.Args[0]
+		if v_0.Op != OpLoad {
+			break
+		}
+		_ = v_0.Args[1]
+		ptr := v_0.Args[0]
+		mem := v_0.Args[1]
+		v.reset(OpS390XMOVDload)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpInterCall_0(v *Value) bool {
+	// match: (InterCall [argwid] entry mem)
+	// cond:
+	// result: (CALLinter [argwid] entry mem)
+	for {
+		argwid := v.AuxInt
+		_ = v.Args[1]
+		entry := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpS390XCALLinter)
+		v.AuxInt = argwid
+		v.AddArg(entry)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpIsInBounds_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (IsInBounds idx len)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPU idx len))
+	for {
+		_ = v.Args[1]
+		idx := v.Args[0]
+		len := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(idx)
+		v2.AddArg(len)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpIsNonNil_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (IsNonNil p)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPconst p [0]))
+	for {
+		p := v.Args[0]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPconst, types.TypeFlags)
+		v2.AuxInt = 0
+		v2.AddArg(p)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpIsSliceInBounds_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (IsSliceInBounds idx len)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPU idx len))
+	for {
+		_ = v.Args[1]
+		idx := v.Args[0]
+		len := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(idx)
+		v2.AddArg(len)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq16 x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq16U x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq32 x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq32F x y)
+	// cond:
+	// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGEnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(y)
+		v2.AddArg(x)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq32U x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq64 x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq64F x y)
+	// cond:
+	// result: (MOVDGEnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGEnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(y)
+		v2.AddArg(x)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq64U x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq8 x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLeq8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Leq8U x y)
+	// cond:
+	// result: (MOVDLE (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less16 x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess16U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less16U x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVHZreg x) (MOVHZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less32 x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less32F x y)
+	// cond:
+	// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMPS y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGTnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(y)
+		v2.AddArg(x)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess32U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less32U x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less64 x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less64F x y)
+	// cond:
+	// result: (MOVDGTnoinv (MOVDconst [0]) (MOVDconst [1]) (FCMP y x))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDGTnoinv)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(y)
+		v2.AddArg(x)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess64U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less64U x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPU x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPU, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less8 x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpLess8U_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Less8U x y)
+	// cond:
+	// result: (MOVDLT (MOVDconst [0]) (MOVDconst [1]) (CMPWU (MOVBZreg x) (MOVBZreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDLT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPWU, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
 }
 func rewriteValueS390X_OpLoad_0(v *Value) bool {
 	// match: (Load <t> ptr mem)
@@ -4620,6 +3502,20 @@ func rewriteValueS390X_OpLoad_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueS390X_OpLocalAddr_0(v *Value) bool {
+	// match: (LocalAddr {sym} base _)
+	// cond:
+	// result: (MOVDaddr {sym} base)
+	for {
+		sym := v.Aux
+		_ = v.Args[1]
+		base := v.Args[0]
+		v.reset(OpS390XMOVDaddr)
+		v.Aux = sym
+		v.AddArg(base)
+		return true
+	}
 }
 func rewriteValueS390X_OpLsh16x16_0(v *Value) bool {
 	b := v.Block
@@ -5341,6 +4237,162 @@ func rewriteValueS390X_OpLsh8x8_0(v *Value) bool {
 		return true
 	}
 }
+func rewriteValueS390X_OpMod16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod16 x y)
+	// cond:
+	// result: (MODW (MOVHreg x) (MOVHreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod16u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod16u x y)
+	// cond:
+	// result: (MODWU (MOVHZreg x) (MOVHZreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVHZreg, typ.UInt64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod32 x y)
+	// cond:
+	// result: (MODW (MOVWreg x) y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVWreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod32u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod32u x y)
+	// cond:
+	// result: (MODWU (MOVWZreg x) y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVWZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod64_0(v *Value) bool {
+	// match: (Mod64 x y)
+	// cond:
+	// result: (MODD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod64u_0(v *Value) bool {
+	// match: (Mod64u x y)
+	// cond:
+	// result: (MODDU x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODDU)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod8 x y)
+	// cond:
+	// result: (MODW (MOVBreg x) (MOVBreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODW)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
+func rewriteValueS390X_OpMod8u_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Mod8u x y)
+	// cond:
+	// result: (MODWU (MOVBZreg x) (MOVBZreg y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMODWU)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v1.AddArg(y)
+		v.AddArg(v1)
+		return true
+	}
+}
 func rewriteValueS390X_OpMove_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -5772,6 +4824,402 @@ func rewriteValueS390X_OpMove_1(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpMul16_0(v *Value) bool {
+	// match: (Mul16 x y)
+	// cond:
+	// result: (MULLW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULLW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMul32_0(v *Value) bool {
+	// match: (Mul32 x y)
+	// cond:
+	// result: (MULLW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULLW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMul32F_0(v *Value) bool {
+	// match: (Mul32F x y)
+	// cond:
+	// result: (FMULS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFMULS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMul64_0(v *Value) bool {
+	// match: (Mul64 x y)
+	// cond:
+	// result: (MULLD x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULLD)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMul64F_0(v *Value) bool {
+	// match: (Mul64F x y)
+	// cond:
+	// result: (FMUL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFMUL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpMul8_0(v *Value) bool {
+	// match: (Mul8 x y)
+	// cond:
+	// result: (MULLW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMULLW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg16_0(v *Value) bool {
+	// match: (Neg16 x)
+	// cond:
+	// result: (NEGW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNEGW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg32_0(v *Value) bool {
+	// match: (Neg32 x)
+	// cond:
+	// result: (NEGW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNEGW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg32F_0(v *Value) bool {
+	// match: (Neg32F x)
+	// cond:
+	// result: (FNEGS x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFNEGS)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg64_0(v *Value) bool {
+	// match: (Neg64 x)
+	// cond:
+	// result: (NEG x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNEG)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg64F_0(v *Value) bool {
+	// match: (Neg64F x)
+	// cond:
+	// result: (FNEG x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFNEG)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeg8_0(v *Value) bool {
+	// match: (Neg8 x)
+	// cond:
+	// result: (NEGW x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XNEGW)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq16 x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVHreg x) (MOVHreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVHreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq32 x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq32F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq32F x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (FCMPS x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMPS, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq64 x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq64F_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq64F x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (FCMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XFCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeq8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (Neq8 x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeqB_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (NeqB x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMPW (MOVBreg x) (MOVBreg y)))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMPW, types.TypeFlags)
+		v3 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v3.AddArg(x)
+		v2.AddArg(v3)
+		v4 := b.NewValue0(v.Pos, OpS390XMOVBreg, typ.Int64)
+		v4.AddArg(y)
+		v2.AddArg(v4)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNeqPtr_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (NeqPtr x y)
+	// cond:
+	// result: (MOVDNE (MOVDconst [0]) (MOVDconst [1]) (CMP x y))
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XMOVDNE)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = 0
+		v.AddArg(v0)
+		v1 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = 1
+		v.AddArg(v1)
+		v2 := b.NewValue0(v.Pos, OpS390XCMP, types.TypeFlags)
+		v2.AddArg(x)
+		v2.AddArg(y)
+		v.AddArg(v2)
+		return true
+	}
+}
+func rewriteValueS390X_OpNilCheck_0(v *Value) bool {
+	// match: (NilCheck ptr mem)
+	// cond:
+	// result: (LoweredNilCheck ptr mem)
+	for {
+		_ = v.Args[1]
+		ptr := v.Args[0]
+		mem := v.Args[1]
+		v.reset(OpS390XLoweredNilCheck)
+		v.AddArg(ptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpNot_0(v *Value) bool {
+	// match: (Not x)
+	// cond:
+	// result: (XORWconst [1] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XXORWconst)
+		v.AuxInt = 1
+		v.AddArg(x)
+		return true
+	}
+}
 func rewriteValueS390X_OpOffPtr_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -5816,6 +5264,224 @@ func rewriteValueS390X_OpOffPtr_0(v *Value) bool {
 		v0.AuxInt = off
 		v.AddArg(v0)
 		v.AddArg(ptr)
+		return true
+	}
+}
+func rewriteValueS390X_OpOr16_0(v *Value) bool {
+	// match: (Or16 x y)
+	// cond:
+	// result: (ORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpOr32_0(v *Value) bool {
+	// match: (Or32 x y)
+	// cond:
+	// result: (ORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpOr64_0(v *Value) bool {
+	// match: (Or64 x y)
+	// cond:
+	// result: (OR x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XOR)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpOr8_0(v *Value) bool {
+	// match: (Or8 x y)
+	// cond:
+	// result: (ORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpOrB_0(v *Value) bool {
+	// match: (OrB x y)
+	// cond:
+	// result: (ORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpPopCount16_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount16 x)
+	// cond:
+	// result: (MOVBZreg (SumBytes2 (POPCNT <typ.UInt16> x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v0 := b.NewValue0(v.Pos, OpS390XSumBytes2, typ.UInt8)
+		v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt16)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpPopCount32_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount32 x)
+	// cond:
+	// result: (MOVBZreg (SumBytes4 (POPCNT <typ.UInt32> x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v0 := b.NewValue0(v.Pos, OpS390XSumBytes4, typ.UInt8)
+		v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt32)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpPopCount64_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount64 x)
+	// cond:
+	// result: (MOVBZreg (SumBytes8 (POPCNT <typ.UInt64> x)))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v0 := b.NewValue0(v.Pos, OpS390XSumBytes8, typ.UInt8)
+		v1 := b.NewValue0(v.Pos, OpS390XPOPCNT, typ.UInt64)
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpPopCount8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (PopCount8 x)
+	// cond:
+	// result: (POPCNT (MOVBZreg x))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XPOPCNT)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVBZreg, typ.UInt64)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpRotateLeft32_0(v *Value) bool {
+	// match: (RotateLeft32 x y)
+	// cond:
+	// result: (RLL x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XRLL)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpRotateLeft64_0(v *Value) bool {
+	// match: (RotateLeft64 x y)
+	// cond:
+	// result: (RLLG x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XRLLG)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpRound_0(v *Value) bool {
+	// match: (Round x)
+	// cond:
+	// result: (FIDBR [1] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFIDBR)
+		v.AuxInt = 1
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpRound32F_0(v *Value) bool {
+	// match: (Round32F x)
+	// cond:
+	// result: (LoweredRound32F x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XLoweredRound32F)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpRound64F_0(v *Value) bool {
+	// match: (Round64F x)
+	// cond:
+	// result: (LoweredRound64F x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XLoweredRound64F)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpRoundToEven_0(v *Value) bool {
+	// match: (RoundToEven x)
+	// cond:
+	// result: (FIDBR [4] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFIDBR)
+		v.AuxInt = 4
+		v.AddArg(x)
 		return true
 	}
 }
@@ -11071,6 +10737,50 @@ func rewriteValueS390X_OpS390XFNEGS_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpS390XFSUB_0(v *Value) bool {
+	// match: (FSUB (FMUL y z) x)
+	// cond:
+	// result: (FMSUB x y z)
+	for {
+		_ = v.Args[1]
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XFMUL {
+			break
+		}
+		_ = v_0.Args[1]
+		y := v_0.Args[0]
+		z := v_0.Args[1]
+		x := v.Args[1]
+		v.reset(OpS390XFMSUB)
+		v.AddArg(x)
+		v.AddArg(y)
+		v.AddArg(z)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XFSUBS_0(v *Value) bool {
+	// match: (FSUBS (FMULS y z) x)
+	// cond:
+	// result: (FMSUBS x y z)
+	for {
+		_ = v.Args[1]
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XFMULS {
+			break
+		}
+		_ = v_0.Args[1]
+		y := v_0.Args[0]
+		z := v_0.Args[1]
+		x := v.Args[1]
+		v.reset(OpS390XFMSUBS)
+		v.AddArg(x)
+		v.AddArg(y)
+		v.AddArg(z)
+		return true
+	}
+	return false
+}
 func rewriteValueS390X_OpS390XLDGR_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -11235,6 +10945,54 @@ func rewriteValueS390X_OpS390XLEDBR_0(v *Value) bool {
 		}
 		x := v_0_0.Args[0]
 		v.reset(OpS390XLNDFR)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XLGDR_0(v *Value) bool {
+	// match: (LGDR (LDGR x))
+	// cond:
+	// result: (MOVDreg x)
+	for {
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XLDGR {
+			break
+		}
+		x := v_0.Args[0]
+		v.reset(OpS390XMOVDreg)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XLoweredRound32F_0(v *Value) bool {
+	// match: (LoweredRound32F x:(FMOVSconst))
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		if x.Op != OpS390XFMOVSconst {
+			break
+		}
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XLoweredRound64F_0(v *Value) bool {
+	// match: (LoweredRound64F x:(FMOVDconst))
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		if x.Op != OpS390XFMOVDconst {
+			break
+		}
+		v.reset(OpCopy)
+		v.Type = x.Type
 		v.AddArg(x)
 		return true
 	}
@@ -23626,6 +23384,60 @@ func rewriteValueS390X_OpS390XNEG_0(v *Value) bool {
 		}
 		v.reset(OpS390XADDconst)
 		v.AuxInt = -c
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XNEGW_0(v *Value) bool {
+	// match: (NEGW (MOVDconst [c]))
+	// cond:
+	// result: (MOVDconst [int64(int32(-c))])
+	for {
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XMOVDconst {
+			break
+		}
+		c := v_0.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = int64(int32(-c))
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XNOT_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (NOT x)
+	// cond: true
+	// result: (XOR (MOVDconst [-1]) x)
+	for {
+		x := v.Args[0]
+		if !(true) {
+			break
+		}
+		v.reset(OpS390XXOR)
+		v0 := b.NewValue0(v.Pos, OpS390XMOVDconst, typ.UInt64)
+		v0.AuxInt = -1
+		v.AddArg(v0)
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XNOTW_0(v *Value) bool {
+	// match: (NOTW x)
+	// cond: true
+	// result: (XORWconst [-1] x)
+	for {
+		x := v.Args[0]
+		if !(true) {
+			break
+		}
+		v.reset(OpS390XXORWconst)
+		v.AuxInt = -1
 		v.AddArg(x)
 		return true
 	}
@@ -38872,6 +38684,44 @@ func rewriteValueS390X_OpS390XORload_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpS390XRLL_0(v *Value) bool {
+	// match: (RLL x (MOVDconst [c]))
+	// cond:
+	// result: (RLLconst x [c&31])
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpS390XMOVDconst {
+			break
+		}
+		c := v_1.AuxInt
+		v.reset(OpS390XRLLconst)
+		v.AuxInt = c & 31
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XRLLG_0(v *Value) bool {
+	// match: (RLLG x (MOVDconst [c]))
+	// cond:
+	// result: (RLLGconst x [c&63])
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		v_1 := v.Args[1]
+		if v_1.Op != OpS390XMOVDconst {
+			break
+		}
+		c := v_1.AuxInt
+		v.reset(OpS390XRLLGconst)
+		v.AuxInt = c & 63
+		v.AddArg(x)
+		return true
+	}
+	return false
+}
 func rewriteValueS390X_OpS390XSLD_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -39496,6 +39346,23 @@ func rewriteValueS390X_OpS390XSRAD_1(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpS390XSRADconst_0(v *Value) bool {
+	// match: (SRADconst [c] (MOVDconst [d]))
+	// cond:
+	// result: (MOVDconst [d>>uint64(c)])
+	for {
+		c := v.AuxInt
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XMOVDconst {
+			break
+		}
+		d := v_0.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = d >> uint64(c)
+		return true
+	}
+	return false
+}
 func rewriteValueS390X_OpS390XSRAW_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -39704,6 +39571,23 @@ func rewriteValueS390X_OpS390XSRAW_1(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpS390XSRAWconst_0(v *Value) bool {
+	// match: (SRAWconst [c] (MOVDconst [d]))
+	// cond:
+	// result: (MOVDconst [int64(int32(d))>>uint64(c)])
+	for {
+		c := v.AuxInt
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XMOVDconst {
+			break
+		}
+		d := v_0.AuxInt
+		v.reset(OpS390XMOVDconst)
+		v.AuxInt = int64(int32(d)) >> uint64(c)
+		return true
+	}
+	return false
+}
 func rewriteValueS390X_OpS390XSRD_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -39908,6 +39792,38 @@ func rewriteValueS390X_OpS390XSRD_1(v *Value) bool {
 		v.reset(OpS390XSRD)
 		v.AddArg(x)
 		v.AddArg(y)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XSRDconst_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (SRDconst [1] (SLDconst [1] (LGDR <t> x)))
+	// cond:
+	// result: (LGDR <t> (LPDFR <x.Type> x))
+	for {
+		if v.AuxInt != 1 {
+			break
+		}
+		v_0 := v.Args[0]
+		if v_0.Op != OpS390XSLDconst {
+			break
+		}
+		if v_0.AuxInt != 1 {
+			break
+		}
+		v_0_0 := v_0.Args[0]
+		if v_0_0.Op != OpS390XLGDR {
+			break
+		}
+		t := v_0_0.Type
+		x := v_0_0.Args[0]
+		v.reset(OpS390XLGDR)
+		v.Type = t
+		v0 := b.NewValue0(v.Pos, OpS390XLPDFR, x.Type)
+		v0.AddArg(x)
+		v.AddArg(v0)
 		return true
 	}
 	return false
@@ -40187,6 +40103,50 @@ func rewriteValueS390X_OpS390XSTM2_0(v *Value) bool {
 		v.Aux = s
 		v.AddArg(p)
 		v.AddArg(x)
+		v.AddArg(mem)
+		return true
+	}
+	return false
+}
+func rewriteValueS390X_OpS390XSTMG2_0(v *Value) bool {
+	// match: (STMG2 [i] {s} p w2 w3 x:(STMG2 [i-16] {s} p w0 w1 mem))
+	// cond: x.Uses == 1 && is20Bit(i-16) && clobber(x)
+	// result: (STMG4 [i-16] {s} p w0 w1 w2 w3 mem)
+	for {
+		i := v.AuxInt
+		s := v.Aux
+		_ = v.Args[3]
+		p := v.Args[0]
+		w2 := v.Args[1]
+		w3 := v.Args[2]
+		x := v.Args[3]
+		if x.Op != OpS390XSTMG2 {
+			break
+		}
+		if x.AuxInt != i-16 {
+			break
+		}
+		if x.Aux != s {
+			break
+		}
+		_ = x.Args[3]
+		if p != x.Args[0] {
+			break
+		}
+		w0 := x.Args[1]
+		w1 := x.Args[2]
+		mem := x.Args[3]
+		if !(x.Uses == 1 && is20Bit(i-16) && clobber(x)) {
+			break
+		}
+		v.reset(OpS390XSTMG4)
+		v.AuxInt = i - 16
+		v.Aux = s
+		v.AddArg(p)
+		v.AddArg(w0)
+		v.AddArg(w1)
+		v.AddArg(w2)
+		v.AddArg(w3)
 		v.AddArg(mem)
 		return true
 	}
@@ -40622,6 +40582,67 @@ func rewriteValueS390X_OpS390XSUBload_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueS390X_OpS390XSumBytes2_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (SumBytes2 x)
+	// cond:
+	// result: (ADDW (SRWconst <typ.UInt8> x [8]) x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XADDW)
+		v0 := b.NewValue0(v.Pos, OpS390XSRWconst, typ.UInt8)
+		v0.AuxInt = 8
+		v0.AddArg(x)
+		v.AddArg(v0)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpS390XSumBytes4_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (SumBytes4 x)
+	// cond:
+	// result: (SumBytes2 (ADDW <typ.UInt16> (SRWconst <typ.UInt16> x [16]) x))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XSumBytes2)
+		v0 := b.NewValue0(v.Pos, OpS390XADDW, typ.UInt16)
+		v1 := b.NewValue0(v.Pos, OpS390XSRWconst, typ.UInt16)
+		v1.AuxInt = 16
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpS390XSumBytes8_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	typ := &b.Func.Config.Types
+	_ = typ
+	// match: (SumBytes8 x)
+	// cond:
+	// result: (SumBytes4 (ADDW <typ.UInt32> (SRDconst <typ.UInt32> x [32]) x))
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XSumBytes4)
+		v0 := b.NewValue0(v.Pos, OpS390XADDW, typ.UInt32)
+		v1 := b.NewValue0(v.Pos, OpS390XSRDconst, typ.UInt32)
+		v1.AuxInt = 32
+		v1.AddArg(x)
+		v0.AddArg(v1)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
 }
 func rewriteValueS390X_OpS390XXOR_0(v *Value) bool {
 	// match: (XOR x (MOVDconst [c]))
@@ -41495,6 +41516,115 @@ func rewriteValueS390X_OpSelect1_0(v *Value) bool {
 	}
 	return false
 }
+func rewriteValueS390X_OpSignExt16to32_0(v *Value) bool {
+	// match: (SignExt16to32 x)
+	// cond:
+	// result: (MOVHreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVHreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSignExt16to64_0(v *Value) bool {
+	// match: (SignExt16to64 x)
+	// cond:
+	// result: (MOVHreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVHreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSignExt32to64_0(v *Value) bool {
+	// match: (SignExt32to64 x)
+	// cond:
+	// result: (MOVWreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVWreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSignExt8to16_0(v *Value) bool {
+	// match: (SignExt8to16 x)
+	// cond:
+	// result: (MOVBreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSignExt8to32_0(v *Value) bool {
+	// match: (SignExt8to32 x)
+	// cond:
+	// result: (MOVBreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSignExt8to64_0(v *Value) bool {
+	// match: (SignExt8to64 x)
+	// cond:
+	// result: (MOVBreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpSlicemask_0(v *Value) bool {
+	b := v.Block
+	_ = b
+	// match: (Slicemask <t> x)
+	// cond:
+	// result: (SRADconst (NEG <t> x) [63])
+	for {
+		t := v.Type
+		x := v.Args[0]
+		v.reset(OpS390XSRADconst)
+		v.AuxInt = 63
+		v0 := b.NewValue0(v.Pos, OpS390XNEG, t)
+		v0.AddArg(x)
+		v.AddArg(v0)
+		return true
+	}
+}
+func rewriteValueS390X_OpSqrt_0(v *Value) bool {
+	// match: (Sqrt x)
+	// cond:
+	// result: (FSQRT x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFSQRT)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpStaticCall_0(v *Value) bool {
+	// match: (StaticCall [argwid] {target} mem)
+	// cond:
+	// result: (CALLstatic [argwid] {target} mem)
+	for {
+		argwid := v.AuxInt
+		target := v.Aux
+		mem := v.Args[0]
+		v.reset(OpS390XCALLstatic)
+		v.AuxInt = argwid
+		v.Aux = target
+		v.AddArg(mem)
+		return true
+	}
+}
 func rewriteValueS390X_OpStore_0(v *Value) bool {
 	// match: (Store {t} ptr val mem)
 	// cond: t.(*types.Type).Size() == 8 && is64BitFloat(val.Type)
@@ -41605,6 +41735,262 @@ func rewriteValueS390X_OpStore_0(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueS390X_OpSub16_0(v *Value) bool {
+	// match: (Sub16 x y)
+	// cond:
+	// result: (SUBW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSUBW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSub32_0(v *Value) bool {
+	// match: (Sub32 x y)
+	// cond:
+	// result: (SUBW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSUBW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSub32F_0(v *Value) bool {
+	// match: (Sub32F x y)
+	// cond:
+	// result: (FSUBS x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFSUBS)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSub64_0(v *Value) bool {
+	// match: (Sub64 x y)
+	// cond:
+	// result: (SUB x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSUB)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSub64F_0(v *Value) bool {
+	// match: (Sub64F x y)
+	// cond:
+	// result: (FSUB x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XFSUB)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSub8_0(v *Value) bool {
+	// match: (Sub8 x y)
+	// cond:
+	// result: (SUBW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSUBW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpSubPtr_0(v *Value) bool {
+	// match: (SubPtr x y)
+	// cond:
+	// result: (SUB x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XSUB)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc_0(v *Value) bool {
+	// match: (Trunc x)
+	// cond:
+	// result: (FIDBR [5] x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XFIDBR)
+		v.AuxInt = 5
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc16to8_0(v *Value) bool {
+	// match: (Trunc16to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc32to16_0(v *Value) bool {
+	// match: (Trunc32to16 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc32to8_0(v *Value) bool {
+	// match: (Trunc32to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc64to16_0(v *Value) bool {
+	// match: (Trunc64to16 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc64to32_0(v *Value) bool {
+	// match: (Trunc64to32 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpTrunc64to8_0(v *Value) bool {
+	// match: (Trunc64to8 x)
+	// cond:
+	// result: x
+	for {
+		x := v.Args[0]
+		v.reset(OpCopy)
+		v.Type = x.Type
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpWB_0(v *Value) bool {
+	// match: (WB {fn} destptr srcptr mem)
+	// cond:
+	// result: (LoweredWB {fn} destptr srcptr mem)
+	for {
+		fn := v.Aux
+		_ = v.Args[2]
+		destptr := v.Args[0]
+		srcptr := v.Args[1]
+		mem := v.Args[2]
+		v.reset(OpS390XLoweredWB)
+		v.Aux = fn
+		v.AddArg(destptr)
+		v.AddArg(srcptr)
+		v.AddArg(mem)
+		return true
+	}
+}
+func rewriteValueS390X_OpXor16_0(v *Value) bool {
+	// match: (Xor16 x y)
+	// cond:
+	// result: (XORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XXORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpXor32_0(v *Value) bool {
+	// match: (Xor32 x y)
+	// cond:
+	// result: (XORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XXORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpXor64_0(v *Value) bool {
+	// match: (Xor64 x y)
+	// cond:
+	// result: (XOR x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XXOR)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
+}
+func rewriteValueS390X_OpXor8_0(v *Value) bool {
+	// match: (Xor8 x y)
+	// cond:
+	// result: (XORW x y)
+	for {
+		_ = v.Args[1]
+		x := v.Args[0]
+		y := v.Args[1]
+		v.reset(OpS390XXORW)
+		v.AddArg(x)
+		v.AddArg(y)
+		return true
+	}
 }
 func rewriteValueS390X_OpZero_0(v *Value) bool {
 	b := v.Block
@@ -41811,6 +42197,72 @@ func rewriteValueS390X_OpZero_1(v *Value) bool {
 		return true
 	}
 	return false
+}
+func rewriteValueS390X_OpZeroExt16to32_0(v *Value) bool {
+	// match: (ZeroExt16to32 x)
+	// cond:
+	// result: (MOVHZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVHZreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpZeroExt16to64_0(v *Value) bool {
+	// match: (ZeroExt16to64 x)
+	// cond:
+	// result: (MOVHZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVHZreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpZeroExt32to64_0(v *Value) bool {
+	// match: (ZeroExt32to64 x)
+	// cond:
+	// result: (MOVWZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVWZreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpZeroExt8to16_0(v *Value) bool {
+	// match: (ZeroExt8to16 x)
+	// cond:
+	// result: (MOVBZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpZeroExt8to32_0(v *Value) bool {
+	// match: (ZeroExt8to32 x)
+	// cond:
+	// result: (MOVBZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v.AddArg(x)
+		return true
+	}
+}
+func rewriteValueS390X_OpZeroExt8to64_0(v *Value) bool {
+	// match: (ZeroExt8to64 x)
+	// cond:
+	// result: (MOVBZreg x)
+	for {
+		x := v.Args[0]
+		v.reset(OpS390XMOVBZreg)
+		v.AddArg(x)
+		return true
+	}
 }
 func rewriteBlockS390X(b *Block) bool {
 	config := b.Func.Config
