@@ -2140,7 +2140,7 @@ func rewriteValueMIPS(v *Value) bool {
 	case OpMIPSSGTUzero:
 		return rewriteValueMIPS_OpMIPSSGTUzero_0(v)
 	case OpMIPSSGTconst:
-		return rewriteValueMIPS_OpMIPSSGTconst_0(v) || rewriteValueMIPS_OpMIPSSGTconst_10(v)
+		return rewriteValueMIPS_OpMIPSSGTconst_0(v) || rewriteValueMIPS_OpMIPSSGTconst_1(v)
 	case OpMIPSSGTzero:
 		return rewriteValueMIPS_OpMIPSSGTzero_0(v)
 	case OpMIPSSLL:
@@ -2345,7 +2345,7 @@ func rewriteValueMIPS(v *Value) bool {
 		}
 
 	case OpMove:
-		return rewriteValueMIPS_OpMove_0(v) || rewriteValueMIPS_OpMove_10(v)
+		return rewriteValueMIPS_OpMove_0(v) || rewriteValueMIPS_OpMove_1(v)
 	case OpMul16:
 		// match: (Mul16 x y)
 		// cond:
@@ -3323,9 +3323,9 @@ func rewriteValueMIPS(v *Value) bool {
 		}
 
 	case OpSelect0:
-		return rewriteValueMIPS_OpSelect0_0(v) || rewriteValueMIPS_OpSelect0_10(v)
+		return rewriteValueMIPS_OpSelect0_0(v) || rewriteValueMIPS_OpSelect0_1(v)
 	case OpSelect1:
-		return rewriteValueMIPS_OpSelect1_0(v) || rewriteValueMIPS_OpSelect1_10(v)
+		return rewriteValueMIPS_OpSelect1_0(v) || rewriteValueMIPS_OpSelect1_1(v)
 	case OpSignExt16to32:
 		// match: (SignExt16to32 x)
 		// cond:
@@ -3618,7 +3618,7 @@ func rewriteValueMIPS(v *Value) bool {
 		}
 
 	case OpZero:
-		return rewriteValueMIPS_OpZero_0(v) || rewriteValueMIPS_OpZero_10(v)
+		return rewriteValueMIPS_OpZero_0(v) || rewriteValueMIPS_OpZero_1(v)
 	case OpZeroExt16to32:
 		// match: (ZeroExt16to32 x)
 		// cond:
@@ -6958,7 +6958,7 @@ func rewriteValueMIPS_OpMIPSSGTconst_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueMIPS_OpMIPSSGTconst_10(v *Value) bool {
+func rewriteValueMIPS_OpMIPSSGTconst_1(v *Value) bool {
 	// match: (SGTconst [c] (ANDconst [m] _))
 	// cond: 0 <= int32(m) && int32(m) < int32(c)
 	// result: (MOVWconst [1])
@@ -7678,7 +7678,7 @@ func rewriteValueMIPS_OpMove_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueMIPS_OpMove_10(v *Value) bool {
+func rewriteValueMIPS_OpMove_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	config := b.Func.Config
@@ -8372,7 +8372,7 @@ func rewriteValueMIPS_OpSelect0_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueMIPS_OpSelect0_10(v *Value) bool {
+func rewriteValueMIPS_OpSelect0_1(v *Value) bool {
 	// match: (Select0 (MULTU (MOVWconst [c]) (MOVWconst [d])))
 	// cond:
 	// result: (MOVWconst [(c*d)>>32])
@@ -8690,7 +8690,7 @@ func rewriteValueMIPS_OpSelect1_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueMIPS_OpSelect1_10(v *Value) bool {
+func rewriteValueMIPS_OpSelect1_1(v *Value) bool {
 	// match: (Select1 (MULTU (MOVWconst [c]) (MOVWconst [d])))
 	// cond:
 	// result: (MOVWconst [int64(int32(uint32(c)*uint32(d)))])
@@ -9157,7 +9157,7 @@ func rewriteValueMIPS_OpZero_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueMIPS_OpZero_10(v *Value) bool {
+func rewriteValueMIPS_OpZero_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	config := b.Func.Config

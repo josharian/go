@@ -2772,7 +2772,7 @@ func rewriteValueS390X(v *Value) bool {
 		}
 
 	case OpMove:
-		return rewriteValueS390X_OpMove_0(v) || rewriteValueS390X_OpMove_10(v)
+		return rewriteValueS390X_OpMove_0(v) || rewriteValueS390X_OpMove_1(v)
 	case OpMul16:
 		// match: (Mul16 x y)
 		// cond:
@@ -3454,9 +3454,9 @@ func rewriteValueS390X(v *Value) bool {
 	case OpRsh8x8:
 		return rewriteValueS390X_OpRsh8x8_0(v)
 	case OpS390XADD:
-		return rewriteValueS390X_OpS390XADD_0(v) || rewriteValueS390X_OpS390XADD_10(v)
+		return rewriteValueS390X_OpS390XADD_0(v) || rewriteValueS390X_OpS390XADD_1(v)
 	case OpS390XADDW:
-		return rewriteValueS390X_OpS390XADDW_0(v) || rewriteValueS390X_OpS390XADDW_10(v)
+		return rewriteValueS390X_OpS390XADDW_0(v) || rewriteValueS390X_OpS390XADDW_1(v)
 	case OpS390XADDWconst:
 		return rewriteValueS390X_OpS390XADDWconst_0(v)
 	case OpS390XADDWload:
@@ -3466,9 +3466,9 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XADDload:
 		return rewriteValueS390X_OpS390XADDload_0(v)
 	case OpS390XAND:
-		return rewriteValueS390X_OpS390XAND_0(v) || rewriteValueS390X_OpS390XAND_10(v)
+		return rewriteValueS390X_OpS390XAND_0(v) || rewriteValueS390X_OpS390XAND_1(v)
 	case OpS390XANDW:
-		return rewriteValueS390X_OpS390XANDW_0(v) || rewriteValueS390X_OpS390XANDW_10(v)
+		return rewriteValueS390X_OpS390XANDW_0(v) || rewriteValueS390X_OpS390XANDW_1(v)
 	case OpS390XANDWconst:
 		return rewriteValueS390X_OpS390XANDWconst_0(v)
 	case OpS390XANDWload:
@@ -3482,7 +3482,7 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XCMPU:
 		return rewriteValueS390X_OpS390XCMPU_0(v)
 	case OpS390XCMPUconst:
-		return rewriteValueS390X_OpS390XCMPUconst_0(v) || rewriteValueS390X_OpS390XCMPUconst_10(v)
+		return rewriteValueS390X_OpS390XCMPUconst_0(v) || rewriteValueS390X_OpS390XCMPUconst_1(v)
 	case OpS390XCMPW:
 		return rewriteValueS390X_OpS390XCMPW_0(v)
 	case OpS390XCMPWU:
@@ -3492,7 +3492,7 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XCMPWconst:
 		return rewriteValueS390X_OpS390XCMPWconst_0(v)
 	case OpS390XCMPconst:
-		return rewriteValueS390X_OpS390XCMPconst_0(v) || rewriteValueS390X_OpS390XCMPconst_10(v)
+		return rewriteValueS390X_OpS390XCMPconst_0(v) || rewriteValueS390X_OpS390XCMPconst_1(v)
 	case OpS390XCPSDR:
 		return rewriteValueS390X_OpS390XCPSDR_0(v)
 	case OpS390XFADD:
@@ -3620,7 +3620,7 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XMOVBZloadidx:
 		return rewriteValueS390X_OpS390XMOVBZloadidx_0(v)
 	case OpS390XMOVBZreg:
-		return rewriteValueS390X_OpS390XMOVBZreg_0(v) || rewriteValueS390X_OpS390XMOVBZreg_10(v)
+		return rewriteValueS390X_OpS390XMOVBZreg_0(v) || rewriteValueS390X_OpS390XMOVBZreg_1(v)
 	case OpS390XMOVBload:
 		return rewriteValueS390X_OpS390XMOVBload_0(v)
 	case OpS390XMOVBloadidx:
@@ -3628,11 +3628,11 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XMOVBreg:
 		return rewriteValueS390X_OpS390XMOVBreg_0(v)
 	case OpS390XMOVBstore:
-		return rewriteValueS390X_OpS390XMOVBstore_0(v) || rewriteValueS390X_OpS390XMOVBstore_10(v)
+		return rewriteValueS390X_OpS390XMOVBstore_0(v) || rewriteValueS390X_OpS390XMOVBstore_1(v)
 	case OpS390XMOVBstoreconst:
 		return rewriteValueS390X_OpS390XMOVBstoreconst_0(v)
 	case OpS390XMOVBstoreidx:
-		return rewriteValueS390X_OpS390XMOVBstoreidx_0(v) || rewriteValueS390X_OpS390XMOVBstoreidx_10(v) || rewriteValueS390X_OpS390XMOVBstoreidx_20(v) || rewriteValueS390X_OpS390XMOVBstoreidx_30(v)
+		return rewriteValueS390X_OpS390XMOVBstoreidx_0(v) || rewriteValueS390X_OpS390XMOVBstoreidx_1(v) || rewriteValueS390X_OpS390XMOVBstoreidx_2(v) || rewriteValueS390X_OpS390XMOVBstoreidx_3(v)
 	case OpS390XMOVDEQ:
 		return rewriteValueS390X_OpS390XMOVDEQ_0(v)
 	case OpS390XMOVDGE:
@@ -3652,9 +3652,9 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XMOVDloadidx:
 		return rewriteValueS390X_OpS390XMOVDloadidx_0(v)
 	case OpS390XMOVDnop:
-		return rewriteValueS390X_OpS390XMOVDnop_0(v) || rewriteValueS390X_OpS390XMOVDnop_10(v)
+		return rewriteValueS390X_OpS390XMOVDnop_0(v) || rewriteValueS390X_OpS390XMOVDnop_1(v)
 	case OpS390XMOVDreg:
-		return rewriteValueS390X_OpS390XMOVDreg_0(v) || rewriteValueS390X_OpS390XMOVDreg_10(v)
+		return rewriteValueS390X_OpS390XMOVDreg_0(v) || rewriteValueS390X_OpS390XMOVDreg_1(v)
 	case OpS390XMOVDstore:
 		return rewriteValueS390X_OpS390XMOVDstore_0(v)
 	case OpS390XMOVDstoreconst:
@@ -3664,25 +3664,25 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XMOVHBRstore:
 		return rewriteValueS390X_OpS390XMOVHBRstore_0(v)
 	case OpS390XMOVHBRstoreidx:
-		return rewriteValueS390X_OpS390XMOVHBRstoreidx_0(v) || rewriteValueS390X_OpS390XMOVHBRstoreidx_10(v)
+		return rewriteValueS390X_OpS390XMOVHBRstoreidx_0(v) || rewriteValueS390X_OpS390XMOVHBRstoreidx_1(v)
 	case OpS390XMOVHZload:
 		return rewriteValueS390X_OpS390XMOVHZload_0(v)
 	case OpS390XMOVHZloadidx:
 		return rewriteValueS390X_OpS390XMOVHZloadidx_0(v)
 	case OpS390XMOVHZreg:
-		return rewriteValueS390X_OpS390XMOVHZreg_0(v) || rewriteValueS390X_OpS390XMOVHZreg_10(v)
+		return rewriteValueS390X_OpS390XMOVHZreg_0(v) || rewriteValueS390X_OpS390XMOVHZreg_1(v)
 	case OpS390XMOVHload:
 		return rewriteValueS390X_OpS390XMOVHload_0(v)
 	case OpS390XMOVHloadidx:
 		return rewriteValueS390X_OpS390XMOVHloadidx_0(v)
 	case OpS390XMOVHreg:
-		return rewriteValueS390X_OpS390XMOVHreg_0(v) || rewriteValueS390X_OpS390XMOVHreg_10(v)
+		return rewriteValueS390X_OpS390XMOVHreg_0(v) || rewriteValueS390X_OpS390XMOVHreg_1(v)
 	case OpS390XMOVHstore:
-		return rewriteValueS390X_OpS390XMOVHstore_0(v) || rewriteValueS390X_OpS390XMOVHstore_10(v)
+		return rewriteValueS390X_OpS390XMOVHstore_0(v) || rewriteValueS390X_OpS390XMOVHstore_1(v)
 	case OpS390XMOVHstoreconst:
 		return rewriteValueS390X_OpS390XMOVHstoreconst_0(v)
 	case OpS390XMOVHstoreidx:
-		return rewriteValueS390X_OpS390XMOVHstoreidx_0(v) || rewriteValueS390X_OpS390XMOVHstoreidx_10(v)
+		return rewriteValueS390X_OpS390XMOVHstoreidx_0(v) || rewriteValueS390X_OpS390XMOVHstoreidx_1(v)
 	case OpS390XMOVWBRstore:
 		return rewriteValueS390X_OpS390XMOVWBRstore_0(v)
 	case OpS390XMOVWBRstoreidx:
@@ -3692,19 +3692,19 @@ func rewriteValueS390X(v *Value) bool {
 	case OpS390XMOVWZloadidx:
 		return rewriteValueS390X_OpS390XMOVWZloadidx_0(v)
 	case OpS390XMOVWZreg:
-		return rewriteValueS390X_OpS390XMOVWZreg_0(v) || rewriteValueS390X_OpS390XMOVWZreg_10(v)
+		return rewriteValueS390X_OpS390XMOVWZreg_0(v) || rewriteValueS390X_OpS390XMOVWZreg_1(v)
 	case OpS390XMOVWload:
 		return rewriteValueS390X_OpS390XMOVWload_0(v)
 	case OpS390XMOVWloadidx:
 		return rewriteValueS390X_OpS390XMOVWloadidx_0(v)
 	case OpS390XMOVWreg:
-		return rewriteValueS390X_OpS390XMOVWreg_0(v) || rewriteValueS390X_OpS390XMOVWreg_10(v)
+		return rewriteValueS390X_OpS390XMOVWreg_0(v) || rewriteValueS390X_OpS390XMOVWreg_1(v)
 	case OpS390XMOVWstore:
-		return rewriteValueS390X_OpS390XMOVWstore_0(v) || rewriteValueS390X_OpS390XMOVWstore_10(v)
+		return rewriteValueS390X_OpS390XMOVWstore_0(v) || rewriteValueS390X_OpS390XMOVWstore_1(v)
 	case OpS390XMOVWstoreconst:
 		return rewriteValueS390X_OpS390XMOVWstoreconst_0(v)
 	case OpS390XMOVWstoreidx:
-		return rewriteValueS390X_OpS390XMOVWstoreidx_0(v) || rewriteValueS390X_OpS390XMOVWstoreidx_10(v)
+		return rewriteValueS390X_OpS390XMOVWstoreidx_0(v) || rewriteValueS390X_OpS390XMOVWstoreidx_1(v)
 	case OpS390XMULLD:
 		return rewriteValueS390X_OpS390XMULLD_0(v)
 	case OpS390XMULLDconst:
@@ -3774,9 +3774,9 @@ func rewriteValueS390X(v *Value) bool {
 		return false
 
 	case OpS390XOR:
-		return rewriteValueS390X_OpS390XOR_0(v) || rewriteValueS390X_OpS390XOR_10(v) || rewriteValueS390X_OpS390XOR_20(v) || rewriteValueS390X_OpS390XOR_30(v) || rewriteValueS390X_OpS390XOR_40(v) || rewriteValueS390X_OpS390XOR_50(v) || rewriteValueS390X_OpS390XOR_60(v) || rewriteValueS390X_OpS390XOR_70(v) || rewriteValueS390X_OpS390XOR_80(v) || rewriteValueS390X_OpS390XOR_90(v) || rewriteValueS390X_OpS390XOR_100(v) || rewriteValueS390X_OpS390XOR_110(v) || rewriteValueS390X_OpS390XOR_120(v) || rewriteValueS390X_OpS390XOR_130(v) || rewriteValueS390X_OpS390XOR_140(v) || rewriteValueS390X_OpS390XOR_150(v)
+		return rewriteValueS390X_OpS390XOR_0(v) || rewriteValueS390X_OpS390XOR_1(v) || rewriteValueS390X_OpS390XOR_2(v) || rewriteValueS390X_OpS390XOR_3(v) || rewriteValueS390X_OpS390XOR_4(v) || rewriteValueS390X_OpS390XOR_5(v) || rewriteValueS390X_OpS390XOR_6(v) || rewriteValueS390X_OpS390XOR_7(v) || rewriteValueS390X_OpS390XOR_8(v) || rewriteValueS390X_OpS390XOR_9(v) || rewriteValueS390X_OpS390XOR_10(v) || rewriteValueS390X_OpS390XOR_11(v) || rewriteValueS390X_OpS390XOR_12(v) || rewriteValueS390X_OpS390XOR_13(v) || rewriteValueS390X_OpS390XOR_14(v) || rewriteValueS390X_OpS390XOR_15(v)
 	case OpS390XORW:
-		return rewriteValueS390X_OpS390XORW_0(v) || rewriteValueS390X_OpS390XORW_10(v) || rewriteValueS390X_OpS390XORW_20(v) || rewriteValueS390X_OpS390XORW_30(v) || rewriteValueS390X_OpS390XORW_40(v) || rewriteValueS390X_OpS390XORW_50(v) || rewriteValueS390X_OpS390XORW_60(v) || rewriteValueS390X_OpS390XORW_70(v) || rewriteValueS390X_OpS390XORW_80(v) || rewriteValueS390X_OpS390XORW_90(v)
+		return rewriteValueS390X_OpS390XORW_0(v) || rewriteValueS390X_OpS390XORW_1(v) || rewriteValueS390X_OpS390XORW_2(v) || rewriteValueS390X_OpS390XORW_3(v) || rewriteValueS390X_OpS390XORW_4(v) || rewriteValueS390X_OpS390XORW_5(v) || rewriteValueS390X_OpS390XORW_6(v) || rewriteValueS390X_OpS390XORW_7(v) || rewriteValueS390X_OpS390XORW_8(v) || rewriteValueS390X_OpS390XORW_9(v)
 	case OpS390XORWconst:
 		return rewriteValueS390X_OpS390XORWconst_0(v)
 	case OpS390XORWload:
@@ -3824,11 +3824,11 @@ func rewriteValueS390X(v *Value) bool {
 		return false
 
 	case OpS390XSLD:
-		return rewriteValueS390X_OpS390XSLD_0(v) || rewriteValueS390X_OpS390XSLD_10(v)
+		return rewriteValueS390X_OpS390XSLD_0(v) || rewriteValueS390X_OpS390XSLD_1(v)
 	case OpS390XSLW:
-		return rewriteValueS390X_OpS390XSLW_0(v) || rewriteValueS390X_OpS390XSLW_10(v)
+		return rewriteValueS390X_OpS390XSLW_0(v) || rewriteValueS390X_OpS390XSLW_1(v)
 	case OpS390XSRAD:
-		return rewriteValueS390X_OpS390XSRAD_0(v) || rewriteValueS390X_OpS390XSRAD_10(v)
+		return rewriteValueS390X_OpS390XSRAD_0(v) || rewriteValueS390X_OpS390XSRAD_1(v)
 	case OpS390XSRADconst:
 		// match: (SRADconst [c] (MOVDconst [d]))
 		// cond:
@@ -3847,7 +3847,7 @@ func rewriteValueS390X(v *Value) bool {
 		return false
 
 	case OpS390XSRAW:
-		return rewriteValueS390X_OpS390XSRAW_0(v) || rewriteValueS390X_OpS390XSRAW_10(v)
+		return rewriteValueS390X_OpS390XSRAW_0(v) || rewriteValueS390X_OpS390XSRAW_1(v)
 	case OpS390XSRAWconst:
 		// match: (SRAWconst [c] (MOVDconst [d]))
 		// cond:
@@ -3866,7 +3866,7 @@ func rewriteValueS390X(v *Value) bool {
 		return false
 
 	case OpS390XSRD:
-		return rewriteValueS390X_OpS390XSRD_0(v) || rewriteValueS390X_OpS390XSRD_10(v)
+		return rewriteValueS390X_OpS390XSRD_0(v) || rewriteValueS390X_OpS390XSRD_1(v)
 	case OpS390XSRDconst:
 		b := v.Block
 		_ = b
@@ -3900,7 +3900,7 @@ func rewriteValueS390X(v *Value) bool {
 		return false
 
 	case OpS390XSRW:
-		return rewriteValueS390X_OpS390XSRW_0(v) || rewriteValueS390X_OpS390XSRW_10(v)
+		return rewriteValueS390X_OpS390XSRW_0(v) || rewriteValueS390X_OpS390XSRW_1(v)
 	case OpS390XSTM2:
 		return rewriteValueS390X_OpS390XSTM2_0(v)
 	case OpS390XSTMG2:
@@ -4021,9 +4021,9 @@ func rewriteValueS390X(v *Value) bool {
 		}
 
 	case OpS390XXOR:
-		return rewriteValueS390X_OpS390XXOR_0(v) || rewriteValueS390X_OpS390XXOR_10(v)
+		return rewriteValueS390X_OpS390XXOR_0(v) || rewriteValueS390X_OpS390XXOR_1(v)
 	case OpS390XXORW:
-		return rewriteValueS390X_OpS390XXORW_0(v) || rewriteValueS390X_OpS390XXORW_10(v)
+		return rewriteValueS390X_OpS390XXORW_0(v) || rewriteValueS390X_OpS390XXORW_1(v)
 	case OpS390XXORWconst:
 		return rewriteValueS390X_OpS390XXORWconst_0(v)
 	case OpS390XXORWload:
@@ -4404,7 +4404,7 @@ func rewriteValueS390X(v *Value) bool {
 		}
 
 	case OpZero:
-		return rewriteValueS390X_OpZero_0(v) || rewriteValueS390X_OpZero_10(v)
+		return rewriteValueS390X_OpZero_0(v) || rewriteValueS390X_OpZero_1(v)
 	case OpZeroExt16to32:
 		// match: (ZeroExt16to32 x)
 		// cond:
@@ -5596,7 +5596,7 @@ func rewriteValueS390X_OpMove_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpMove_10(v *Value) bool {
+func rewriteValueS390X_OpMove_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -7512,7 +7512,7 @@ func rewriteValueS390X_OpS390XADD_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XADD_10(v *Value) bool {
+func rewriteValueS390X_OpS390XADD_1(v *Value) bool {
 	// match: (ADD <t> g:(MOVDload [off] {sym} ptr mem) x)
 	// cond: ptr.Op != OpSB && is20Bit(off) && canMergeLoadClobber(v, g, x) && clobber(g)
 	// result: (ADDload <t> [off] {sym} x ptr mem)
@@ -7804,7 +7804,7 @@ func rewriteValueS390X_OpS390XADDW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XADDW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XADDW_1(v *Value) bool {
 	// match: (ADDW <t> x g:(MOVWZload [off] {sym} ptr mem))
 	// cond: ptr.Op != OpSB && is20Bit(off) && canMergeLoadClobber(v, g, x) && clobber(g)
 	// result: (ADDWload <t> [off] {sym} x ptr mem)
@@ -8420,7 +8420,7 @@ func rewriteValueS390X_OpS390XAND_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XAND_10(v *Value) bool {
+func rewriteValueS390X_OpS390XAND_1(v *Value) bool {
 	// match: (AND (MOVDconst [c]) (MOVDconst [d]))
 	// cond:
 	// result: (MOVDconst [c&d])
@@ -8832,7 +8832,7 @@ func rewriteValueS390X_OpS390XANDW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XANDW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XANDW_1(v *Value) bool {
 	// match: (ANDW <t> x g:(MOVWZload [off] {sym} ptr mem))
 	// cond: ptr.Op != OpSB && is20Bit(off) && canMergeLoadClobber(v, g, x) && clobber(g)
 	// result: (ANDWload <t> [off] {sym} x ptr mem)
@@ -9400,7 +9400,7 @@ func rewriteValueS390X_OpS390XCMPUconst_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XCMPUconst_10(v *Value) bool {
+func rewriteValueS390X_OpS390XCMPUconst_1(v *Value) bool {
 	// match: (CMPUconst (MOVWreg x:(ANDWconst [m] _)) [c])
 	// cond: int32(m) >= 0
 	// result: (CMPWUconst x [c])
@@ -10095,7 +10095,7 @@ func rewriteValueS390X_OpS390XCMPconst_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XCMPconst_10(v *Value) bool {
+func rewriteValueS390X_OpS390XCMPconst_1(v *Value) bool {
 	// match: (CMPconst (MOVWreg x:(ANDWconst [m] _)) [c])
 	// cond: int32(m) >= 0 && c >= 0
 	// result: (CMPWUconst x [c])
@@ -11721,7 +11721,7 @@ func rewriteValueS390X_OpS390XMOVBZreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVBZreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVBZreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -12656,7 +12656,7 @@ func rewriteValueS390X_OpS390XMOVBstore_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVBstore_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVBstore_1(v *Value) bool {
 	// match: (MOVBstore [i] {s} p w0:(SRWconst [j] w) x:(MOVBstore [i-1] {s} p (SRWconst [j+8] w) mem))
 	// cond: p.Op != OpSB && x.Uses == 1 && clobber(x)
 	// result: (MOVHstore [i-1] {s} p w0 mem)
@@ -13407,7 +13407,7 @@ func rewriteValueS390X_OpS390XMOVBstoreidx_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVBstoreidx_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVBstoreidx_1(v *Value) bool {
 	// match: (MOVBstoreidx [i] {s} idx p w0:(SRDconst [j] w) x:(MOVBstoreidx [i-1] {s} p idx (SRDconst [j+8] w) mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVHstoreidx [i-1] {s} p idx w0 mem)
@@ -13940,7 +13940,7 @@ func rewriteValueS390X_OpS390XMOVBstoreidx_10(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVBstoreidx_20(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVBstoreidx_2(v *Value) bool {
 	// match: (MOVBstoreidx [i] {s} p idx (SRDconst [8] w) x:(MOVBstoreidx [i-1] {s} p idx w mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVHBRstoreidx [i-1] {s} p idx w mem)
@@ -14463,7 +14463,7 @@ func rewriteValueS390X_OpS390XMOVBstoreidx_20(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVBstoreidx_30(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVBstoreidx_3(v *Value) bool {
 	// match: (MOVBstoreidx [i] {s} idx p (SRWconst [8] w) x:(MOVBstoreidx [i-1] {s} p idx w mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVHBRstoreidx [i-1] {s} p idx w mem)
@@ -15803,7 +15803,7 @@ func rewriteValueS390X_OpS390XMOVDnop_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVDnop_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVDnop_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	// match: (MOVDnop <t> x:(MOVBloadidx [off] {sym} ptr idx mem))
@@ -16215,7 +16215,7 @@ func rewriteValueS390X_OpS390XMOVDreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVDreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVDreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	// match: (MOVDreg <t> x:(MOVBZloadidx [off] {sym} ptr idx mem))
@@ -17562,7 +17562,7 @@ func rewriteValueS390X_OpS390XMOVHBRstoreidx_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVHBRstoreidx_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVHBRstoreidx_1(v *Value) bool {
 	// match: (MOVHBRstoreidx [i] {s} idx p (SRWconst [16] w) x:(MOVHBRstoreidx [i-2] {s} p idx w mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVWBRstoreidx [i-2] {s} p idx w mem)
@@ -18304,7 +18304,7 @@ func rewriteValueS390X_OpS390XMOVHZreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVHZreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVHZreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -18746,7 +18746,7 @@ func rewriteValueS390X_OpS390XMOVHreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVHreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVHreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -19178,7 +19178,7 @@ func rewriteValueS390X_OpS390XMOVHstore_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVHstore_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVHstore_1(v *Value) bool {
 	// match: (MOVHstore [i] {s} p w0:(SRWconst [j] w) x:(MOVHstore [i-2] {s} p (SRWconst [j+16] w) mem))
 	// cond: p.Op != OpSB && x.Uses == 1 && clobber(x)
 	// result: (MOVWstore [i-2] {s} p w0 mem)
@@ -19746,7 +19746,7 @@ func rewriteValueS390X_OpS390XMOVHstoreidx_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVHstoreidx_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVHstoreidx_1(v *Value) bool {
 	// match: (MOVHstoreidx [i] {s} idx p w0:(SRDconst [j] w) x:(MOVHstoreidx [i-2] {s} p idx (SRDconst [j+16] w) mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVWstoreidx [i-2] {s} p idx w0 mem)
@@ -21190,7 +21190,7 @@ func rewriteValueS390X_OpS390XMOVWZreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVWZreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVWZreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	// match: (MOVWZreg x:(MOVWload [off] {sym} ptr mem))
@@ -21651,7 +21651,7 @@ func rewriteValueS390X_OpS390XMOVWreg_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVWreg_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVWreg_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	// match: (MOVWreg x:(MOVWreg _))
@@ -22117,7 +22117,7 @@ func rewriteValueS390X_OpS390XMOVWstore_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVWstore_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVWstore_1(v *Value) bool {
 	// match: (MOVWstore [i] {s} p w2 x:(STM2 [i-8] {s} p w0 w1 mem))
 	// cond: x.Uses == 1 && is20Bit(i-8) && clobber(x)
 	// result: (STM3 [i-8] {s} p w0 w1 w2 mem)
@@ -22715,7 +22715,7 @@ func rewriteValueS390X_OpS390XMOVWstoreidx_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XMOVWstoreidx_10(v *Value) bool {
+func rewriteValueS390X_OpS390XMOVWstoreidx_1(v *Value) bool {
 	// match: (MOVWstoreidx [i] {s} idx p w0:(SRDconst [j] w) x:(MOVWstoreidx [i-4] {s} p idx (SRDconst [j+32] w) mem))
 	// cond: x.Uses == 1 && clobber(x)
 	// result: (MOVDstoreidx [i-4] {s} p idx w0 mem)
@@ -23942,7 +23942,7 @@ func rewriteValueS390X_OpS390XOR_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_10(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -24260,7 +24260,7 @@ func rewriteValueS390X_OpS390XOR_10(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_20(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_2(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -24862,7 +24862,7 @@ func rewriteValueS390X_OpS390XOR_20(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_30(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_3(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -25419,7 +25419,7 @@ func rewriteValueS390X_OpS390XOR_30(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_40(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_4(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -25966,7 +25966,7 @@ func rewriteValueS390X_OpS390XOR_40(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_50(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_5(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -26588,7 +26588,7 @@ func rewriteValueS390X_OpS390XOR_50(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_60(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_6(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -27285,7 +27285,7 @@ func rewriteValueS390X_OpS390XOR_60(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_70(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_7(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -27982,7 +27982,7 @@ func rewriteValueS390X_OpS390XOR_70(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_80(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_8(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -28633,7 +28633,7 @@ func rewriteValueS390X_OpS390XOR_80(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_90(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_9(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -29299,7 +29299,7 @@ func rewriteValueS390X_OpS390XOR_90(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_100(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_10(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -29892,7 +29892,7 @@ func rewriteValueS390X_OpS390XOR_100(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_110(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_11(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -30533,7 +30533,7 @@ func rewriteValueS390X_OpS390XOR_110(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_120(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_12(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -31205,7 +31205,7 @@ func rewriteValueS390X_OpS390XOR_120(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_130(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_13(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -31922,7 +31922,7 @@ func rewriteValueS390X_OpS390XOR_130(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_140(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_14(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -32711,7 +32711,7 @@ func rewriteValueS390X_OpS390XOR_140(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XOR_150(v *Value) bool {
+func rewriteValueS390X_OpS390XOR_15(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -33514,7 +33514,7 @@ func rewriteValueS390X_OpS390XORW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -33993,7 +33993,7 @@ func rewriteValueS390X_OpS390XORW_10(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_20(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_2(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -34550,7 +34550,7 @@ func rewriteValueS390X_OpS390XORW_20(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_30(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_3(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -35142,7 +35142,7 @@ func rewriteValueS390X_OpS390XORW_30(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_40(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_4(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -35839,7 +35839,7 @@ func rewriteValueS390X_OpS390XORW_40(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_50(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_5(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -36467,7 +36467,7 @@ func rewriteValueS390X_OpS390XORW_50(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_60(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_6(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -37050,7 +37050,7 @@ func rewriteValueS390X_OpS390XORW_60(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_70(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_7(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -37704,7 +37704,7 @@ func rewriteValueS390X_OpS390XORW_70(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_80(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_8(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -38421,7 +38421,7 @@ func rewriteValueS390X_OpS390XORW_80(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XORW_90(v *Value) bool {
+func rewriteValueS390X_OpS390XORW_9(v *Value) bool {
 	b := v.Block
 	_ = b
 	typ := &b.Func.Config.Types
@@ -39061,7 +39061,7 @@ func rewriteValueS390X_OpS390XSLD_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSLD_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSLD_1(v *Value) bool {
 	// match: (SLD x (MOVBZreg y))
 	// cond:
 	// result: (SLD x y)
@@ -39269,7 +39269,7 @@ func rewriteValueS390X_OpS390XSLW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSLW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSLW_1(v *Value) bool {
 	// match: (SLW x (MOVBZreg y))
 	// cond:
 	// result: (SLW x y)
@@ -39477,7 +39477,7 @@ func rewriteValueS390X_OpS390XSRAD_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSRAD_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSRAD_1(v *Value) bool {
 	// match: (SRAD x (MOVBZreg y))
 	// cond:
 	// result: (SRAD x y)
@@ -39685,7 +39685,7 @@ func rewriteValueS390X_OpS390XSRAW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSRAW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSRAW_1(v *Value) bool {
 	// match: (SRAW x (MOVBZreg y))
 	// cond:
 	// result: (SRAW x y)
@@ -39893,7 +39893,7 @@ func rewriteValueS390X_OpS390XSRD_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSRD_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSRD_1(v *Value) bool {
 	// match: (SRD x (MOVBZreg y))
 	// cond:
 	// result: (SRD x y)
@@ -40101,7 +40101,7 @@ func rewriteValueS390X_OpS390XSRW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XSRW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XSRW_1(v *Value) bool {
 	// match: (SRW x (MOVBZreg y))
 	// cond:
 	// result: (SRW x y)
@@ -40853,7 +40853,7 @@ func rewriteValueS390X_OpS390XXOR_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XXOR_10(v *Value) bool {
+func rewriteValueS390X_OpS390XXOR_1(v *Value) bool {
 	// match: (XOR <t> x g:(MOVDload [off] {sym} ptr mem))
 	// cond: ptr.Op != OpSB && is20Bit(off) && canMergeLoadClobber(v, g, x) && clobber(g)
 	// result: (XORload <t> [off] {sym} x ptr mem)
@@ -41126,7 +41126,7 @@ func rewriteValueS390X_OpS390XXORW_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpS390XXORW_10(v *Value) bool {
+func rewriteValueS390X_OpS390XXORW_1(v *Value) bool {
 	// match: (XORW <t> g:(MOVWZload [off] {sym} ptr mem) x)
 	// cond: ptr.Op != OpSB && is20Bit(off) && canMergeLoadClobber(v, g, x) && clobber(g)
 	// result: (XORWload <t> [off] {sym} x ptr mem)
@@ -41786,7 +41786,7 @@ func rewriteValueS390X_OpZero_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValueS390X_OpZero_10(v *Value) bool {
+func rewriteValueS390X_OpZero_1(v *Value) bool {
 	b := v.Block
 	_ = b
 	// match: (Zero [s] destptr mem)
