@@ -50,7 +50,22 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpCom8:
 		return rewriteValuegeneric_OpCom8_0(v)
 	case OpConstInterface:
-		return rewriteValuegeneric_OpConstInterface_0(v)
+		b := v.Block
+		_ = b
+		typ := &b.Func.Config.Types
+		_ = typ
+		// match: (ConstInterface)
+		// cond:
+		// result: (IMake (ConstNil <typ.Uintptr>) (ConstNil <typ.BytePtr>))
+		for {
+			v.reset(OpIMake)
+			v0 := b.NewValue0(v.Pos, OpConstNil, typ.Uintptr)
+			v.AddArg(v0)
+			v1 := b.NewValue0(v.Pos, OpConstNil, typ.BytePtr)
+			v.AddArg(v1)
+			return true
+		}
+
 	case OpConstSlice:
 		return rewriteValuegeneric_OpConstSlice_0(v)
 	case OpConstString:
@@ -58,25 +73,165 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpConvert:
 		return rewriteValuegeneric_OpConvert_0(v)
 	case OpCvt32Fto32:
-		return rewriteValuegeneric_OpCvt32Fto32_0(v)
+		// match: (Cvt32Fto32 (Const32F [c]))
+		// cond:
+		// result: (Const32 [int64(int32(auxTo32F(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst32)
+			v.AuxInt = int64(int32(auxTo32F(c)))
+			return true
+		}
+		return false
+
 	case OpCvt32Fto64:
-		return rewriteValuegeneric_OpCvt32Fto64_0(v)
+		// match: (Cvt32Fto64 (Const32F [c]))
+		// cond:
+		// result: (Const64 [int64(auxTo32F(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64)
+			v.AuxInt = int64(auxTo32F(c))
+			return true
+		}
+		return false
+
 	case OpCvt32Fto64F:
-		return rewriteValuegeneric_OpCvt32Fto64F_0(v)
+		// match: (Cvt32Fto64F (Const32F [c]))
+		// cond:
+		// result: (Const64F [c])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64F)
+			v.AuxInt = c
+			return true
+		}
+		return false
+
 	case OpCvt32to32F:
-		return rewriteValuegeneric_OpCvt32to32F_0(v)
+		// match: (Cvt32to32F (Const32 [c]))
+		// cond:
+		// result: (Const32F [auxFrom32F(float32(int32(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst32F)
+			v.AuxInt = auxFrom32F(float32(int32(c)))
+			return true
+		}
+		return false
+
 	case OpCvt32to64F:
-		return rewriteValuegeneric_OpCvt32to64F_0(v)
+		// match: (Cvt32to64F (Const32 [c]))
+		// cond:
+		// result: (Const64F [auxFrom64F(float64(int32(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64F)
+			v.AuxInt = auxFrom64F(float64(int32(c)))
+			return true
+		}
+		return false
+
 	case OpCvt64Fto32:
-		return rewriteValuegeneric_OpCvt64Fto32_0(v)
+		// match: (Cvt64Fto32 (Const64F [c]))
+		// cond:
+		// result: (Const32 [int64(int32(auxTo64F(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst32)
+			v.AuxInt = int64(int32(auxTo64F(c)))
+			return true
+		}
+		return false
+
 	case OpCvt64Fto32F:
-		return rewriteValuegeneric_OpCvt64Fto32F_0(v)
+		// match: (Cvt64Fto32F (Const64F [c]))
+		// cond:
+		// result: (Const32F [auxFrom32F(float32(auxTo64F(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst32F)
+			v.AuxInt = auxFrom32F(float32(auxTo64F(c)))
+			return true
+		}
+		return false
+
 	case OpCvt64Fto64:
-		return rewriteValuegeneric_OpCvt64Fto64_0(v)
+		// match: (Cvt64Fto64 (Const64F [c]))
+		// cond:
+		// result: (Const64 [int64(auxTo64F(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64)
+			v.AuxInt = int64(auxTo64F(c))
+			return true
+		}
+		return false
+
 	case OpCvt64to32F:
-		return rewriteValuegeneric_OpCvt64to32F_0(v)
+		// match: (Cvt64to32F (Const64 [c]))
+		// cond:
+		// result: (Const32F [auxFrom32F(float32(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst32F)
+			v.AuxInt = auxFrom32F(float32(c))
+			return true
+		}
+		return false
+
 	case OpCvt64to64F:
-		return rewriteValuegeneric_OpCvt64to64F_0(v)
+		// match: (Cvt64to64F (Const64 [c]))
+		// cond:
+		// result: (Const64F [auxFrom64F(float64(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64F)
+			v.AuxInt = auxFrom64F(float64(c))
+			return true
+		}
+		return false
+
 	case OpDiv16:
 		return rewriteValuegeneric_OpDiv16_0(v)
 	case OpDiv16u:
@@ -112,55 +267,540 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpEqB:
 		return rewriteValuegeneric_OpEqB_0(v)
 	case OpEqInter:
-		return rewriteValuegeneric_OpEqInter_0(v)
+		b := v.Block
+		_ = b
+		typ := &b.Func.Config.Types
+		_ = typ
+		// match: (EqInter x y)
+		// cond:
+		// result: (EqPtr (ITab x) (ITab y))
+		for {
+			_ = v.Args[1]
+			x := v.Args[0]
+			y := v.Args[1]
+			v.reset(OpEqPtr)
+			v0 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
+			v0.AddArg(x)
+			v.AddArg(v0)
+			v1 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
+			v1.AddArg(y)
+			v.AddArg(v1)
+			return true
+		}
+
 	case OpEqPtr:
 		return rewriteValuegeneric_OpEqPtr_0(v) || rewriteValuegeneric_OpEqPtr_10(v) || rewriteValuegeneric_OpEqPtr_20(v)
 	case OpEqSlice:
-		return rewriteValuegeneric_OpEqSlice_0(v)
+		b := v.Block
+		_ = b
+		typ := &b.Func.Config.Types
+		_ = typ
+		// match: (EqSlice x y)
+		// cond:
+		// result: (EqPtr (SlicePtr x) (SlicePtr y))
+		for {
+			_ = v.Args[1]
+			x := v.Args[0]
+			y := v.Args[1]
+			v.reset(OpEqPtr)
+			v0 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
+			v0.AddArg(x)
+			v.AddArg(v0)
+			v1 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
+			v1.AddArg(y)
+			v.AddArg(v1)
+			return true
+		}
+
 	case OpGeq16:
-		return rewriteValuegeneric_OpGeq16_0(v)
+		// match: (Geq16 (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c >= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c >= d)
+			return true
+		}
+		return false
+
 	case OpGeq16U:
-		return rewriteValuegeneric_OpGeq16U_0(v)
+		// match: (Geq16U (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint16(c) >= uint16(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint16(c) >= uint16(d))
+			return true
+		}
+		return false
+
 	case OpGeq32:
-		return rewriteValuegeneric_OpGeq32_0(v)
+		// match: (Geq32 (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c >= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c >= d)
+			return true
+		}
+		return false
+
 	case OpGeq32F:
-		return rewriteValuegeneric_OpGeq32F_0(v)
+		// match: (Geq32F (Const32F [c]) (Const32F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo32F(c) >= auxTo32F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo32F(c) >= auxTo32F(d))
+			return true
+		}
+		return false
+
 	case OpGeq32U:
-		return rewriteValuegeneric_OpGeq32U_0(v)
+		// match: (Geq32U (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint32(c) >= uint32(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint32(c) >= uint32(d))
+			return true
+		}
+		return false
+
 	case OpGeq64:
-		return rewriteValuegeneric_OpGeq64_0(v)
+		// match: (Geq64 (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c >= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c >= d)
+			return true
+		}
+		return false
+
 	case OpGeq64F:
-		return rewriteValuegeneric_OpGeq64F_0(v)
+		// match: (Geq64F (Const64F [c]) (Const64F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo64F(c) >= auxTo64F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo64F(c) >= auxTo64F(d))
+			return true
+		}
+		return false
+
 	case OpGeq64U:
-		return rewriteValuegeneric_OpGeq64U_0(v)
+		// match: (Geq64U (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint64(c) >= uint64(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint64(c) >= uint64(d))
+			return true
+		}
+		return false
+
 	case OpGeq8:
-		return rewriteValuegeneric_OpGeq8_0(v)
+		// match: (Geq8 (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c >= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c >= d)
+			return true
+		}
+		return false
+
 	case OpGeq8U:
-		return rewriteValuegeneric_OpGeq8U_0(v)
+		// match: (Geq8U (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint8(c) >= uint8(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint8(c) >= uint8(d))
+			return true
+		}
+		return false
+
 	case OpGreater16:
-		return rewriteValuegeneric_OpGreater16_0(v)
+		// match: (Greater16 (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c > d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c > d)
+			return true
+		}
+		return false
+
 	case OpGreater16U:
-		return rewriteValuegeneric_OpGreater16U_0(v)
+		// match: (Greater16U (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint16(c) > uint16(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint16(c) > uint16(d))
+			return true
+		}
+		return false
+
 	case OpGreater32:
-		return rewriteValuegeneric_OpGreater32_0(v)
+		// match: (Greater32 (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c > d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c > d)
+			return true
+		}
+		return false
+
 	case OpGreater32F:
-		return rewriteValuegeneric_OpGreater32F_0(v)
+		// match: (Greater32F (Const32F [c]) (Const32F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo32F(c) > auxTo32F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo32F(c) > auxTo32F(d))
+			return true
+		}
+		return false
+
 	case OpGreater32U:
-		return rewriteValuegeneric_OpGreater32U_0(v)
+		// match: (Greater32U (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint32(c) > uint32(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint32(c) > uint32(d))
+			return true
+		}
+		return false
+
 	case OpGreater64:
-		return rewriteValuegeneric_OpGreater64_0(v)
+		// match: (Greater64 (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c > d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c > d)
+			return true
+		}
+		return false
+
 	case OpGreater64F:
-		return rewriteValuegeneric_OpGreater64F_0(v)
+		// match: (Greater64F (Const64F [c]) (Const64F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo64F(c) > auxTo64F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo64F(c) > auxTo64F(d))
+			return true
+		}
+		return false
+
 	case OpGreater64U:
-		return rewriteValuegeneric_OpGreater64U_0(v)
+		// match: (Greater64U (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint64(c) > uint64(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint64(c) > uint64(d))
+			return true
+		}
+		return false
+
 	case OpGreater8:
-		return rewriteValuegeneric_OpGreater8_0(v)
+		// match: (Greater8 (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c > d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c > d)
+			return true
+		}
+		return false
+
 	case OpGreater8U:
-		return rewriteValuegeneric_OpGreater8U_0(v)
+		// match: (Greater8U (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint8(c) > uint8(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint8(c) > uint8(d))
+			return true
+		}
+		return false
+
 	case OpIMake:
 		return rewriteValuegeneric_OpIMake_0(v)
 	case OpInterCall:
-		return rewriteValuegeneric_OpInterCall_0(v)
+		// match: (InterCall [argsize] (Load (OffPtr [off] (ITab (IMake (Addr {itab} (SB)) _))) _) mem)
+		// cond: devirt(v, itab, off) != nil
+		// result: (StaticCall [argsize] {devirt(v, itab, off)} mem)
+		for {
+			argsize := v.AuxInt
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpLoad {
+				break
+			}
+			_ = v_0.Args[1]
+			v_0_0 := v_0.Args[0]
+			if v_0_0.Op != OpOffPtr {
+				break
+			}
+			off := v_0_0.AuxInt
+			v_0_0_0 := v_0_0.Args[0]
+			if v_0_0_0.Op != OpITab {
+				break
+			}
+			v_0_0_0_0 := v_0_0_0.Args[0]
+			if v_0_0_0_0.Op != OpIMake {
+				break
+			}
+			_ = v_0_0_0_0.Args[1]
+			v_0_0_0_0_0 := v_0_0_0_0.Args[0]
+			if v_0_0_0_0_0.Op != OpAddr {
+				break
+			}
+			itab := v_0_0_0_0_0.Aux
+			v_0_0_0_0_0_0 := v_0_0_0_0_0.Args[0]
+			if v_0_0_0_0_0_0.Op != OpSB {
+				break
+			}
+			mem := v.Args[1]
+			if !(devirt(v, itab, off) != nil) {
+				break
+			}
+			v.reset(OpStaticCall)
+			v.AuxInt = argsize
+			v.Aux = devirt(v, itab, off)
+			v.AddArg(mem)
+			return true
+		}
+		return false
+
 	case OpIsInBounds:
 		return rewriteValuegeneric_OpIsInBounds_0(v) || rewriteValuegeneric_OpIsInBounds_10(v) || rewriteValuegeneric_OpIsInBounds_20(v) || rewriteValuegeneric_OpIsInBounds_30(v)
 	case OpIsNonNil:
@@ -168,45 +808,445 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpIsSliceInBounds:
 		return rewriteValuegeneric_OpIsSliceInBounds_0(v)
 	case OpLeq16:
-		return rewriteValuegeneric_OpLeq16_0(v)
+		// match: (Leq16 (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c <= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c <= d)
+			return true
+		}
+		return false
+
 	case OpLeq16U:
-		return rewriteValuegeneric_OpLeq16U_0(v)
+		// match: (Leq16U (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint16(c) <= uint16(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint16(c) <= uint16(d))
+			return true
+		}
+		return false
+
 	case OpLeq32:
-		return rewriteValuegeneric_OpLeq32_0(v)
+		// match: (Leq32 (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c <= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c <= d)
+			return true
+		}
+		return false
+
 	case OpLeq32F:
-		return rewriteValuegeneric_OpLeq32F_0(v)
+		// match: (Leq32F (Const32F [c]) (Const32F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo32F(c) <= auxTo32F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo32F(c) <= auxTo32F(d))
+			return true
+		}
+		return false
+
 	case OpLeq32U:
-		return rewriteValuegeneric_OpLeq32U_0(v)
+		// match: (Leq32U (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint32(c) <= uint32(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint32(c) <= uint32(d))
+			return true
+		}
+		return false
+
 	case OpLeq64:
-		return rewriteValuegeneric_OpLeq64_0(v)
+		// match: (Leq64 (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c <= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c <= d)
+			return true
+		}
+		return false
+
 	case OpLeq64F:
-		return rewriteValuegeneric_OpLeq64F_0(v)
+		// match: (Leq64F (Const64F [c]) (Const64F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo64F(c) <= auxTo64F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo64F(c) <= auxTo64F(d))
+			return true
+		}
+		return false
+
 	case OpLeq64U:
-		return rewriteValuegeneric_OpLeq64U_0(v)
+		// match: (Leq64U (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint64(c) <= uint64(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint64(c) <= uint64(d))
+			return true
+		}
+		return false
+
 	case OpLeq8:
-		return rewriteValuegeneric_OpLeq8_0(v)
+		// match: (Leq8 (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c <= d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c <= d)
+			return true
+		}
+		return false
+
 	case OpLeq8U:
-		return rewriteValuegeneric_OpLeq8U_0(v)
+		// match: (Leq8U (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint8(c) <= uint8(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint8(c) <= uint8(d))
+			return true
+		}
+		return false
+
 	case OpLess16:
-		return rewriteValuegeneric_OpLess16_0(v)
+		// match: (Less16 (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c < d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c < d)
+			return true
+		}
+		return false
+
 	case OpLess16U:
-		return rewriteValuegeneric_OpLess16U_0(v)
+		// match: (Less16U (Const16 [c]) (Const16 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint16(c) < uint16(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst16 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst16 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint16(c) < uint16(d))
+			return true
+		}
+		return false
+
 	case OpLess32:
-		return rewriteValuegeneric_OpLess32_0(v)
+		// match: (Less32 (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c < d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c < d)
+			return true
+		}
+		return false
+
 	case OpLess32F:
-		return rewriteValuegeneric_OpLess32F_0(v)
+		// match: (Less32F (Const32F [c]) (Const32F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo32F(c) < auxTo32F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo32F(c) < auxTo32F(d))
+			return true
+		}
+		return false
+
 	case OpLess32U:
-		return rewriteValuegeneric_OpLess32U_0(v)
+		// match: (Less32U (Const32 [c]) (Const32 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint32(c) < uint32(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint32(c) < uint32(d))
+			return true
+		}
+		return false
+
 	case OpLess64:
-		return rewriteValuegeneric_OpLess64_0(v)
+		// match: (Less64 (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c < d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c < d)
+			return true
+		}
+		return false
+
 	case OpLess64F:
-		return rewriteValuegeneric_OpLess64F_0(v)
+		// match: (Less64F (Const64F [c]) (Const64F [d]))
+		// cond:
+		// result: (ConstBool [b2i(auxTo64F(c) < auxTo64F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(auxTo64F(c) < auxTo64F(d))
+			return true
+		}
+		return false
+
 	case OpLess64U:
-		return rewriteValuegeneric_OpLess64U_0(v)
+		// match: (Less64U (Const64 [c]) (Const64 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint64(c) < uint64(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint64(c) < uint64(d))
+			return true
+		}
+		return false
+
 	case OpLess8:
-		return rewriteValuegeneric_OpLess8_0(v)
+		// match: (Less8 (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(c < d)])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(c < d)
+			return true
+		}
+		return false
+
 	case OpLess8U:
-		return rewriteValuegeneric_OpLess8U_0(v)
+		// match: (Less8U (Const8 [c]) (Const8 [d]))
+		// cond:
+		// result: (ConstBool [b2i(uint8(c) < uint8(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst8 {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst8 {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConstBool)
+			v.AuxInt = b2i(uint8(c) < uint8(d))
+			return true
+		}
+		return false
+
 	case OpLoad:
 		return rewriteValuegeneric_OpLoad_0(v) || rewriteValuegeneric_OpLoad_10(v) || rewriteValuegeneric_OpLoad_20(v)
 	case OpLsh16x16:
@@ -276,11 +1316,45 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpNeg32:
 		return rewriteValuegeneric_OpNeg32_0(v)
 	case OpNeg32F:
-		return rewriteValuegeneric_OpNeg32F_0(v)
+		// match: (Neg32F (Const32F [c]))
+		// cond: auxTo32F(c) != 0
+		// result: (Const32F [auxFrom32F(-auxTo32F(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			if !(auxTo32F(c) != 0) {
+				break
+			}
+			v.reset(OpConst32F)
+			v.AuxInt = auxFrom32F(-auxTo32F(c))
+			return true
+		}
+		return false
+
 	case OpNeg64:
 		return rewriteValuegeneric_OpNeg64_0(v)
 	case OpNeg64F:
-		return rewriteValuegeneric_OpNeg64F_0(v)
+		// match: (Neg64F (Const64F [c]))
+		// cond: auxTo64F(c) != 0
+		// result: (Const64F [auxFrom64F(-auxTo64F(c))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			if !(auxTo64F(c) != 0) {
+				break
+			}
+			v.reset(OpConst64F)
+			v.AuxInt = auxFrom64F(-auxTo64F(c))
+			return true
+		}
+		return false
+
 	case OpNeg8:
 		return rewriteValuegeneric_OpNeg8_0(v)
 	case OpNeq16:
@@ -298,11 +1372,51 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpNeqB:
 		return rewriteValuegeneric_OpNeqB_0(v)
 	case OpNeqInter:
-		return rewriteValuegeneric_OpNeqInter_0(v)
+		b := v.Block
+		_ = b
+		typ := &b.Func.Config.Types
+		_ = typ
+		// match: (NeqInter x y)
+		// cond:
+		// result: (NeqPtr (ITab x) (ITab y))
+		for {
+			_ = v.Args[1]
+			x := v.Args[0]
+			y := v.Args[1]
+			v.reset(OpNeqPtr)
+			v0 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
+			v0.AddArg(x)
+			v.AddArg(v0)
+			v1 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
+			v1.AddArg(y)
+			v.AddArg(v1)
+			return true
+		}
+
 	case OpNeqPtr:
 		return rewriteValuegeneric_OpNeqPtr_0(v) || rewriteValuegeneric_OpNeqPtr_10(v) || rewriteValuegeneric_OpNeqPtr_20(v)
 	case OpNeqSlice:
-		return rewriteValuegeneric_OpNeqSlice_0(v)
+		b := v.Block
+		_ = b
+		typ := &b.Func.Config.Types
+		_ = typ
+		// match: (NeqSlice x y)
+		// cond:
+		// result: (NeqPtr (SlicePtr x) (SlicePtr y))
+		for {
+			_ = v.Args[1]
+			x := v.Args[0]
+			y := v.Args[1]
+			v.reset(OpNeqPtr)
+			v0 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
+			v0.AddArg(x)
+			v.AddArg(v0)
+			v1 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
+			v1.AddArg(y)
+			v.AddArg(v1)
+			return true
+		}
+
 	case OpNilCheck:
 		return rewriteValuegeneric_OpNilCheck_0(v)
 	case OpNot:
@@ -322,9 +1436,37 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpPtrIndex:
 		return rewriteValuegeneric_OpPtrIndex_0(v)
 	case OpRound32F:
-		return rewriteValuegeneric_OpRound32F_0(v)
+		// match: (Round32F x:(Const32F))
+		// cond:
+		// result: x
+		for {
+			x := v.Args[0]
+			if x.Op != OpConst32F {
+				break
+			}
+			v.reset(OpCopy)
+			v.Type = x.Type
+			v.AddArg(x)
+			return true
+		}
+		return false
+
 	case OpRound64F:
-		return rewriteValuegeneric_OpRound64F_0(v)
+		// match: (Round64F x:(Const64F))
+		// cond:
+		// result: x
+		for {
+			x := v.Args[0]
+			if x.Op != OpConst64F {
+				break
+			}
+			v.reset(OpCopy)
+			v.Type = x.Type
+			v.AddArg(x)
+			return true
+		}
+		return false
+
 	case OpRsh16Ux16:
 		return rewriteValuegeneric_OpRsh16Ux16_0(v)
 	case OpRsh16Ux32:
@@ -406,19 +1548,96 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpSliceLen:
 		return rewriteValuegeneric_OpSliceLen_0(v)
 	case OpSlicePtr:
-		return rewriteValuegeneric_OpSlicePtr_0(v)
+		// match: (SlicePtr (SliceMake (SlicePtr x) _ _))
+		// cond:
+		// result: (SlicePtr x)
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpSliceMake {
+				break
+			}
+			_ = v_0.Args[2]
+			v_0_0 := v_0.Args[0]
+			if v_0_0.Op != OpSlicePtr {
+				break
+			}
+			x := v_0_0.Args[0]
+			v.reset(OpSlicePtr)
+			v.AddArg(x)
+			return true
+		}
+		return false
+
 	case OpSlicemask:
 		return rewriteValuegeneric_OpSlicemask_0(v)
 	case OpSqrt:
-		return rewriteValuegeneric_OpSqrt_0(v)
+		// match: (Sqrt (Const64F [c]))
+		// cond:
+		// result: (Const64F [auxFrom64F(math.Sqrt(auxTo64F(c)))])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v.reset(OpConst64F)
+			v.AuxInt = auxFrom64F(math.Sqrt(auxTo64F(c)))
+			return true
+		}
+		return false
+
 	case OpStaticCall:
 		return rewriteValuegeneric_OpStaticCall_0(v)
 	case OpStore:
 		return rewriteValuegeneric_OpStore_0(v) || rewriteValuegeneric_OpStore_10(v) || rewriteValuegeneric_OpStore_20(v)
 	case OpStringLen:
-		return rewriteValuegeneric_OpStringLen_0(v)
+		// match: (StringLen (StringMake _ (Const64 <t> [c])))
+		// cond:
+		// result: (Const64 <t> [c])
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpStringMake {
+				break
+			}
+			_ = v_0.Args[1]
+			v_0_1 := v_0.Args[1]
+			if v_0_1.Op != OpConst64 {
+				break
+			}
+			t := v_0_1.Type
+			c := v_0_1.AuxInt
+			v.reset(OpConst64)
+			v.Type = t
+			v.AuxInt = c
+			return true
+		}
+		return false
+
 	case OpStringPtr:
-		return rewriteValuegeneric_OpStringPtr_0(v)
+		// match: (StringPtr (StringMake (Addr <t> {s} base) _))
+		// cond:
+		// result: (Addr <t> {s} base)
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpStringMake {
+				break
+			}
+			_ = v_0.Args[1]
+			v_0_0 := v_0.Args[0]
+			if v_0_0.Op != OpAddr {
+				break
+			}
+			t := v_0_0.Type
+			s := v_0_0.Aux
+			base := v_0_0.Args[0]
+			v.reset(OpAddr)
+			v.Type = t
+			v.Aux = s
+			v.AddArg(base)
+			return true
+		}
+		return false
+
 	case OpStructSelect:
 		return rewriteValuegeneric_OpStructSelect_0(v) || rewriteValuegeneric_OpStructSelect_10(v)
 	case OpSub16:
@@ -426,11 +1645,51 @@ func rewriteValuegeneric(v *Value) bool {
 	case OpSub32:
 		return rewriteValuegeneric_OpSub32_0(v) || rewriteValuegeneric_OpSub32_10(v)
 	case OpSub32F:
-		return rewriteValuegeneric_OpSub32F_0(v)
+		// match: (Sub32F (Const32F [c]) (Const32F [d]))
+		// cond:
+		// result: (Const32F [auxFrom32F(auxTo32F(c) - auxTo32F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst32F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst32F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConst32F)
+			v.AuxInt = auxFrom32F(auxTo32F(c) - auxTo32F(d))
+			return true
+		}
+		return false
+
 	case OpSub64:
 		return rewriteValuegeneric_OpSub64_0(v) || rewriteValuegeneric_OpSub64_10(v)
 	case OpSub64F:
-		return rewriteValuegeneric_OpSub64F_0(v)
+		// match: (Sub64F (Const64F [c]) (Const64F [d]))
+		// cond:
+		// result: (Const64F [auxFrom64F(auxTo64F(c) - auxTo64F(d))])
+		for {
+			_ = v.Args[1]
+			v_0 := v.Args[0]
+			if v_0.Op != OpConst64F {
+				break
+			}
+			c := v_0.AuxInt
+			v_1 := v.Args[1]
+			if v_1.Op != OpConst64F {
+				break
+			}
+			d := v_1.AuxInt
+			v.reset(OpConst64F)
+			v.AuxInt = auxFrom64F(auxTo64F(c) - auxTo64F(d))
+			return true
+		}
+		return false
+
 	case OpSub8:
 		return rewriteValuegeneric_OpSub8_0(v) || rewriteValuegeneric_OpSub8_10(v)
 	case OpTrunc16to8:
@@ -6968,23 +8227,6 @@ func rewriteValuegeneric_OpCom8_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpConstInterface_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	typ := &b.Func.Config.Types
-	_ = typ
-	// match: (ConstInterface)
-	// cond:
-	// result: (IMake (ConstNil <typ.Uintptr>) (ConstNil <typ.BytePtr>))
-	for {
-		v.reset(OpIMake)
-		v0 := b.NewValue0(v.Pos, OpConstNil, typ.Uintptr)
-		v.AddArg(v0)
-		v1 := b.NewValue0(v.Pos, OpConstNil, typ.BytePtr)
-		v.AddArg(v1)
-		return true
-	}
-}
 func rewriteValuegeneric_OpConstSlice_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -7234,166 +8476,6 @@ func rewriteValuegeneric_OpConvert_0(v *Value) bool {
 		v.reset(OpCopy)
 		v.Type = ptr.Type
 		v.AddArg(ptr)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt32Fto32_0(v *Value) bool {
-	// match: (Cvt32Fto32 (Const32F [c]))
-	// cond:
-	// result: (Const32 [int64(int32(auxTo32F(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst32)
-		v.AuxInt = int64(int32(auxTo32F(c)))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt32Fto64_0(v *Value) bool {
-	// match: (Cvt32Fto64 (Const32F [c]))
-	// cond:
-	// result: (Const64 [int64(auxTo32F(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64)
-		v.AuxInt = int64(auxTo32F(c))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt32Fto64F_0(v *Value) bool {
-	// match: (Cvt32Fto64F (Const32F [c]))
-	// cond:
-	// result: (Const64F [c])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64F)
-		v.AuxInt = c
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt32to32F_0(v *Value) bool {
-	// match: (Cvt32to32F (Const32 [c]))
-	// cond:
-	// result: (Const32F [auxFrom32F(float32(int32(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst32F)
-		v.AuxInt = auxFrom32F(float32(int32(c)))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt32to64F_0(v *Value) bool {
-	// match: (Cvt32to64F (Const32 [c]))
-	// cond:
-	// result: (Const64F [auxFrom64F(float64(int32(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64F)
-		v.AuxInt = auxFrom64F(float64(int32(c)))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt64Fto32_0(v *Value) bool {
-	// match: (Cvt64Fto32 (Const64F [c]))
-	// cond:
-	// result: (Const32 [int64(int32(auxTo64F(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst32)
-		v.AuxInt = int64(int32(auxTo64F(c)))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt64Fto32F_0(v *Value) bool {
-	// match: (Cvt64Fto32F (Const64F [c]))
-	// cond:
-	// result: (Const32F [auxFrom32F(float32(auxTo64F(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst32F)
-		v.AuxInt = auxFrom32F(float32(auxTo64F(c)))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt64Fto64_0(v *Value) bool {
-	// match: (Cvt64Fto64 (Const64F [c]))
-	// cond:
-	// result: (Const64 [int64(auxTo64F(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64)
-		v.AuxInt = int64(auxTo64F(c))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt64to32F_0(v *Value) bool {
-	// match: (Cvt64to32F (Const64 [c]))
-	// cond:
-	// result: (Const32F [auxFrom32F(float32(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst32F)
-		v.AuxInt = auxFrom32F(float32(c))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpCvt64to64F_0(v *Value) bool {
-	// match: (Cvt64to64F (Const64 [c]))
-	// cond:
-	// result: (Const64F [auxFrom64F(float64(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64F)
-		v.AuxInt = auxFrom64F(float64(c))
 		return true
 	}
 	return false
@@ -10143,28 +11225,6 @@ func rewriteValuegeneric_OpEqB_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpEqInter_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	typ := &b.Func.Config.Types
-	_ = typ
-	// match: (EqInter x y)
-	// cond:
-	// result: (EqPtr (ITab x) (ITab y))
-	for {
-		_ = v.Args[1]
-		x := v.Args[0]
-		y := v.Args[1]
-		v.reset(OpEqPtr)
-		v0 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
-		v0.AddArg(x)
-		v.AddArg(v0)
-		v1 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
-		v1.AddArg(y)
-		v.AddArg(v1)
-		return true
-	}
-}
 func rewriteValuegeneric_OpEqPtr_0(v *Value) bool {
 	// match: (EqPtr x x)
 	// cond:
@@ -10661,468 +11721,6 @@ func rewriteValuegeneric_OpEqPtr_20(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpEqSlice_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	typ := &b.Func.Config.Types
-	_ = typ
-	// match: (EqSlice x y)
-	// cond:
-	// result: (EqPtr (SlicePtr x) (SlicePtr y))
-	for {
-		_ = v.Args[1]
-		x := v.Args[0]
-		y := v.Args[1]
-		v.reset(OpEqPtr)
-		v0 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
-		v0.AddArg(x)
-		v.AddArg(v0)
-		v1 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
-		v1.AddArg(y)
-		v.AddArg(v1)
-		return true
-	}
-}
-func rewriteValuegeneric_OpGeq16_0(v *Value) bool {
-	// match: (Geq16 (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c >= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c >= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq16U_0(v *Value) bool {
-	// match: (Geq16U (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint16(c) >= uint16(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint16(c) >= uint16(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq32_0(v *Value) bool {
-	// match: (Geq32 (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c >= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c >= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq32F_0(v *Value) bool {
-	// match: (Geq32F (Const32F [c]) (Const32F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo32F(c) >= auxTo32F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo32F(c) >= auxTo32F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq32U_0(v *Value) bool {
-	// match: (Geq32U (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint32(c) >= uint32(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint32(c) >= uint32(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq64_0(v *Value) bool {
-	// match: (Geq64 (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c >= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c >= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq64F_0(v *Value) bool {
-	// match: (Geq64F (Const64F [c]) (Const64F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo64F(c) >= auxTo64F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo64F(c) >= auxTo64F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq64U_0(v *Value) bool {
-	// match: (Geq64U (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint64(c) >= uint64(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint64(c) >= uint64(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq8_0(v *Value) bool {
-	// match: (Geq8 (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c >= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c >= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGeq8U_0(v *Value) bool {
-	// match: (Geq8U (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint8(c) >= uint8(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint8(c) >= uint8(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater16_0(v *Value) bool {
-	// match: (Greater16 (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c > d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c > d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater16U_0(v *Value) bool {
-	// match: (Greater16U (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint16(c) > uint16(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint16(c) > uint16(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater32_0(v *Value) bool {
-	// match: (Greater32 (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c > d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c > d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater32F_0(v *Value) bool {
-	// match: (Greater32F (Const32F [c]) (Const32F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo32F(c) > auxTo32F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo32F(c) > auxTo32F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater32U_0(v *Value) bool {
-	// match: (Greater32U (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint32(c) > uint32(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint32(c) > uint32(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater64_0(v *Value) bool {
-	// match: (Greater64 (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c > d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c > d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater64F_0(v *Value) bool {
-	// match: (Greater64F (Const64F [c]) (Const64F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo64F(c) > auxTo64F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo64F(c) > auxTo64F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater64U_0(v *Value) bool {
-	// match: (Greater64U (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint64(c) > uint64(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint64(c) > uint64(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater8_0(v *Value) bool {
-	// match: (Greater8 (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c > d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c > d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpGreater8U_0(v *Value) bool {
-	// match: (Greater8U (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint8(c) > uint8(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint8(c) > uint8(d))
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpIMake_0(v *Value) bool {
 	// match: (IMake typ (StructMake1 val))
 	// cond:
@@ -11154,53 +11752,6 @@ func rewriteValuegeneric_OpIMake_0(v *Value) bool {
 		v.reset(OpIMake)
 		v.AddArg(typ)
 		v.AddArg(val)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpInterCall_0(v *Value) bool {
-	// match: (InterCall [argsize] (Load (OffPtr [off] (ITab (IMake (Addr {itab} (SB)) _))) _) mem)
-	// cond: devirt(v, itab, off) != nil
-	// result: (StaticCall [argsize] {devirt(v, itab, off)} mem)
-	for {
-		argsize := v.AuxInt
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpLoad {
-			break
-		}
-		_ = v_0.Args[1]
-		v_0_0 := v_0.Args[0]
-		if v_0_0.Op != OpOffPtr {
-			break
-		}
-		off := v_0_0.AuxInt
-		v_0_0_0 := v_0_0.Args[0]
-		if v_0_0_0.Op != OpITab {
-			break
-		}
-		v_0_0_0_0 := v_0_0_0.Args[0]
-		if v_0_0_0_0.Op != OpIMake {
-			break
-		}
-		_ = v_0_0_0_0.Args[1]
-		v_0_0_0_0_0 := v_0_0_0_0.Args[0]
-		if v_0_0_0_0_0.Op != OpAddr {
-			break
-		}
-		itab := v_0_0_0_0_0.Aux
-		v_0_0_0_0_0_0 := v_0_0_0_0_0.Args[0]
-		if v_0_0_0_0_0_0.Op != OpSB {
-			break
-		}
-		mem := v.Args[1]
-		if !(devirt(v, itab, off) != nil) {
-			break
-		}
-		v.reset(OpStaticCall)
-		v.AuxInt = argsize
-		v.Aux = devirt(v, itab, off)
-		v.AddArg(mem)
 		return true
 	}
 	return false
@@ -12547,446 +13098,6 @@ func rewriteValuegeneric_OpIsSliceInBounds_0(v *Value) bool {
 		}
 		v.reset(OpConstBool)
 		v.AuxInt = 1
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq16_0(v *Value) bool {
-	// match: (Leq16 (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c <= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c <= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq16U_0(v *Value) bool {
-	// match: (Leq16U (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint16(c) <= uint16(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint16(c) <= uint16(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq32_0(v *Value) bool {
-	// match: (Leq32 (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c <= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c <= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq32F_0(v *Value) bool {
-	// match: (Leq32F (Const32F [c]) (Const32F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo32F(c) <= auxTo32F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo32F(c) <= auxTo32F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq32U_0(v *Value) bool {
-	// match: (Leq32U (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint32(c) <= uint32(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint32(c) <= uint32(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq64_0(v *Value) bool {
-	// match: (Leq64 (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c <= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c <= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq64F_0(v *Value) bool {
-	// match: (Leq64F (Const64F [c]) (Const64F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo64F(c) <= auxTo64F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo64F(c) <= auxTo64F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq64U_0(v *Value) bool {
-	// match: (Leq64U (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint64(c) <= uint64(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint64(c) <= uint64(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq8_0(v *Value) bool {
-	// match: (Leq8 (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c <= d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c <= d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLeq8U_0(v *Value) bool {
-	// match: (Leq8U (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint8(c) <= uint8(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint8(c) <= uint8(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess16_0(v *Value) bool {
-	// match: (Less16 (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c < d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c < d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess16U_0(v *Value) bool {
-	// match: (Less16U (Const16 [c]) (Const16 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint16(c) < uint16(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst16 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst16 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint16(c) < uint16(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess32_0(v *Value) bool {
-	// match: (Less32 (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c < d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c < d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess32F_0(v *Value) bool {
-	// match: (Less32F (Const32F [c]) (Const32F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo32F(c) < auxTo32F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo32F(c) < auxTo32F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess32U_0(v *Value) bool {
-	// match: (Less32U (Const32 [c]) (Const32 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint32(c) < uint32(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint32(c) < uint32(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess64_0(v *Value) bool {
-	// match: (Less64 (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c < d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c < d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess64F_0(v *Value) bool {
-	// match: (Less64F (Const64F [c]) (Const64F [d]))
-	// cond:
-	// result: (ConstBool [b2i(auxTo64F(c) < auxTo64F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(auxTo64F(c) < auxTo64F(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess64U_0(v *Value) bool {
-	// match: (Less64U (Const64 [c]) (Const64 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint64(c) < uint64(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint64(c) < uint64(d))
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess8_0(v *Value) bool {
-	// match: (Less8 (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(c < d)])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(c < d)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpLess8U_0(v *Value) bool {
-	// match: (Less8U (Const8 [c]) (Const8 [d]))
-	// cond:
-	// result: (ConstBool [b2i(uint8(c) < uint8(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst8 {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst8 {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConstBool)
-		v.AuxInt = b2i(uint8(c) < uint8(d))
 		return true
 	}
 	return false
@@ -19360,25 +19471,6 @@ func rewriteValuegeneric_OpNeg32_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpNeg32F_0(v *Value) bool {
-	// match: (Neg32F (Const32F [c]))
-	// cond: auxTo32F(c) != 0
-	// result: (Const32F [auxFrom32F(-auxTo32F(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		if !(auxTo32F(c) != 0) {
-			break
-		}
-		v.reset(OpConst32F)
-		v.AuxInt = auxFrom32F(-auxTo32F(c))
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpNeg64_0(v *Value) bool {
 	// match: (Neg64 (Const64 [c]))
 	// cond:
@@ -19407,25 +19499,6 @@ func rewriteValuegeneric_OpNeg64_0(v *Value) bool {
 		v.reset(OpSub64)
 		v.AddArg(y)
 		v.AddArg(x)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpNeg64F_0(v *Value) bool {
-	// match: (Neg64F (Const64F [c]))
-	// cond: auxTo64F(c) != 0
-	// result: (Const64F [auxFrom64F(-auxTo64F(c))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		if !(auxTo64F(c) != 0) {
-			break
-		}
-		v.reset(OpConst64F)
-		v.AuxInt = auxFrom64F(-auxTo64F(c))
 		return true
 	}
 	return false
@@ -20647,28 +20720,6 @@ func rewriteValuegeneric_OpNeqB_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpNeqInter_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	typ := &b.Func.Config.Types
-	_ = typ
-	// match: (NeqInter x y)
-	// cond:
-	// result: (NeqPtr (ITab x) (ITab y))
-	for {
-		_ = v.Args[1]
-		x := v.Args[0]
-		y := v.Args[1]
-		v.reset(OpNeqPtr)
-		v0 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
-		v0.AddArg(x)
-		v.AddArg(v0)
-		v1 := b.NewValue0(v.Pos, OpITab, typ.Uintptr)
-		v1.AddArg(y)
-		v.AddArg(v1)
-		return true
-	}
-}
 func rewriteValuegeneric_OpNeqPtr_0(v *Value) bool {
 	// match: (NeqPtr x x)
 	// cond:
@@ -21140,28 +21191,6 @@ func rewriteValuegeneric_OpNeqPtr_20(v *Value) bool {
 		return true
 	}
 	return false
-}
-func rewriteValuegeneric_OpNeqSlice_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	typ := &b.Func.Config.Types
-	_ = typ
-	// match: (NeqSlice x y)
-	// cond:
-	// result: (NeqPtr (SlicePtr x) (SlicePtr y))
-	for {
-		_ = v.Args[1]
-		x := v.Args[0]
-		y := v.Args[1]
-		v.reset(OpNeqPtr)
-		v0 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
-		v0.AddArg(x)
-		v.AddArg(v0)
-		v1 := b.NewValue0(v.Pos, OpSlicePtr, typ.BytePtr)
-		v1.AddArg(y)
-		v.AddArg(v1)
-		return true
-	}
 }
 func rewriteValuegeneric_OpNilCheck_0(v *Value) bool {
 	b := v.Block
@@ -24463,38 +24492,6 @@ func rewriteValuegeneric_OpPtrIndex_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpRound32F_0(v *Value) bool {
-	// match: (Round32F x:(Const32F))
-	// cond:
-	// result: x
-	for {
-		x := v.Args[0]
-		if x.Op != OpConst32F {
-			break
-		}
-		v.reset(OpCopy)
-		v.Type = x.Type
-		v.AddArg(x)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpRound64F_0(v *Value) bool {
-	// match: (Round64F x:(Const64F))
-	// cond:
-	// result: x
-	for {
-		x := v.Args[0]
-		if x.Op != OpConst64F {
-			break
-		}
-		v.reset(OpCopy)
-		v.Type = x.Type
-		v.AddArg(x)
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpRsh16Ux16_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -27289,27 +27286,6 @@ func rewriteValuegeneric_OpSliceLen_0(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpSlicePtr_0(v *Value) bool {
-	// match: (SlicePtr (SliceMake (SlicePtr x) _ _))
-	// cond:
-	// result: (SlicePtr x)
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpSliceMake {
-			break
-		}
-		_ = v_0.Args[2]
-		v_0_0 := v_0.Args[0]
-		if v_0_0.Op != OpSlicePtr {
-			break
-		}
-		x := v_0_0.Args[0]
-		v.reset(OpSlicePtr)
-		v.AddArg(x)
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpSlicemask_0(v *Value) bool {
 	// match: (Slicemask (Const32 [x]))
 	// cond: x > 0
@@ -27371,22 +27347,6 @@ func rewriteValuegeneric_OpSlicemask_0(v *Value) bool {
 		}
 		v.reset(OpConst64)
 		v.AuxInt = 0
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpSqrt_0(v *Value) bool {
-	// match: (Sqrt (Const64F [c]))
-	// cond:
-	// result: (Const64F [auxFrom64F(math.Sqrt(auxTo64F(c)))])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v.reset(OpConst64F)
-		v.AuxInt = auxFrom64F(math.Sqrt(auxTo64F(c)))
 		return true
 	}
 	return false
@@ -28555,54 +28515,6 @@ func rewriteValuegeneric_OpStore_20(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpStringLen_0(v *Value) bool {
-	// match: (StringLen (StringMake _ (Const64 <t> [c])))
-	// cond:
-	// result: (Const64 <t> [c])
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpStringMake {
-			break
-		}
-		_ = v_0.Args[1]
-		v_0_1 := v_0.Args[1]
-		if v_0_1.Op != OpConst64 {
-			break
-		}
-		t := v_0_1.Type
-		c := v_0_1.AuxInt
-		v.reset(OpConst64)
-		v.Type = t
-		v.AuxInt = c
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpStringPtr_0(v *Value) bool {
-	// match: (StringPtr (StringMake (Addr <t> {s} base) _))
-	// cond:
-	// result: (Addr <t> {s} base)
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpStringMake {
-			break
-		}
-		_ = v_0.Args[1]
-		v_0_0 := v_0.Args[0]
-		if v_0_0.Op != OpAddr {
-			break
-		}
-		t := v_0_0.Type
-		s := v_0_0.Aux
-		base := v_0_0.Args[0]
-		v.reset(OpAddr)
-		v.Type = t
-		v.Aux = s
-		v.AddArg(base)
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpStructSelect_0(v *Value) bool {
 	// match: (StructSelect (StructMake1 x))
 	// cond:
@@ -29600,28 +29512,6 @@ func rewriteValuegeneric_OpSub32_10(v *Value) bool {
 	}
 	return false
 }
-func rewriteValuegeneric_OpSub32F_0(v *Value) bool {
-	// match: (Sub32F (Const32F [c]) (Const32F [d]))
-	// cond:
-	// result: (Const32F [auxFrom32F(auxTo32F(c) - auxTo32F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst32F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst32F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConst32F)
-		v.AuxInt = auxFrom32F(auxTo32F(c) - auxTo32F(d))
-		return true
-	}
-	return false
-}
 func rewriteValuegeneric_OpSub64_0(v *Value) bool {
 	b := v.Block
 	_ = b
@@ -30002,28 +29892,6 @@ func rewriteValuegeneric_OpSub64_10(v *Value) bool {
 		v0.AuxInt = c - d
 		v.AddArg(v0)
 		v.AddArg(x)
-		return true
-	}
-	return false
-}
-func rewriteValuegeneric_OpSub64F_0(v *Value) bool {
-	// match: (Sub64F (Const64F [c]) (Const64F [d]))
-	// cond:
-	// result: (Const64F [auxFrom64F(auxTo64F(c) - auxTo64F(d))])
-	for {
-		_ = v.Args[1]
-		v_0 := v.Args[0]
-		if v_0.Op != OpConst64F {
-			break
-		}
-		c := v_0.AuxInt
-		v_1 := v.Args[1]
-		if v_1.Op != OpConst64F {
-			break
-		}
-		d := v_1.AuxInt
-		v.reset(OpConst64F)
-		v.AuxInt = auxFrom64F(auxTo64F(c) - auxTo64F(d))
 		return true
 	}
 	return false

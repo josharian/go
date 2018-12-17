@@ -18,101 +18,173 @@ var _ = types.TypeMem // in case not otherwise used
 func rewriteValuedec(v *Value) bool {
 	switch v.Op {
 	case OpComplexImag:
-		return rewriteValuedec_OpComplexImag_0(v)
+		// match: (ComplexImag (ComplexMake _ imag))
+		// cond:
+		// result: imag
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpComplexMake {
+				break
+			}
+			_ = v_0.Args[1]
+			imag := v_0.Args[1]
+			v.reset(OpCopy)
+			v.Type = imag.Type
+			v.AddArg(imag)
+			return true
+		}
+		return false
+
 	case OpComplexReal:
-		return rewriteValuedec_OpComplexReal_0(v)
+		// match: (ComplexReal (ComplexMake real _))
+		// cond:
+		// result: real
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpComplexMake {
+				break
+			}
+			_ = v_0.Args[1]
+			real := v_0.Args[0]
+			v.reset(OpCopy)
+			v.Type = real.Type
+			v.AddArg(real)
+			return true
+		}
+		return false
+
 	case OpIData:
-		return rewriteValuedec_OpIData_0(v)
+		// match: (IData (IMake _ data))
+		// cond:
+		// result: data
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpIMake {
+				break
+			}
+			_ = v_0.Args[1]
+			data := v_0.Args[1]
+			v.reset(OpCopy)
+			v.Type = data.Type
+			v.AddArg(data)
+			return true
+		}
+		return false
+
 	case OpITab:
-		return rewriteValuedec_OpITab_0(v)
+		b := v.Block
+		_ = b
+		// match: (ITab (IMake itab _))
+		// cond:
+		// result: itab
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpIMake {
+				break
+			}
+			_ = v_0.Args[1]
+			itab := v_0.Args[0]
+			v.reset(OpCopy)
+			v.Type = itab.Type
+			v.AddArg(itab)
+			return true
+		}
+		return false
+
 	case OpLoad:
 		return rewriteValuedec_OpLoad_0(v)
 	case OpSliceCap:
-		return rewriteValuedec_OpSliceCap_0(v)
+		// match: (SliceCap (SliceMake _ _ cap))
+		// cond:
+		// result: cap
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpSliceMake {
+				break
+			}
+			_ = v_0.Args[2]
+			cap := v_0.Args[2]
+			v.reset(OpCopy)
+			v.Type = cap.Type
+			v.AddArg(cap)
+			return true
+		}
+		return false
+
 	case OpSliceLen:
-		return rewriteValuedec_OpSliceLen_0(v)
+		// match: (SliceLen (SliceMake _ len _))
+		// cond:
+		// result: len
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpSliceMake {
+				break
+			}
+			_ = v_0.Args[2]
+			len := v_0.Args[1]
+			v.reset(OpCopy)
+			v.Type = len.Type
+			v.AddArg(len)
+			return true
+		}
+		return false
+
 	case OpSlicePtr:
-		return rewriteValuedec_OpSlicePtr_0(v)
+		// match: (SlicePtr (SliceMake ptr _ _))
+		// cond:
+		// result: ptr
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpSliceMake {
+				break
+			}
+			_ = v_0.Args[2]
+			ptr := v_0.Args[0]
+			v.reset(OpCopy)
+			v.Type = ptr.Type
+			v.AddArg(ptr)
+			return true
+		}
+		return false
+
 	case OpStore:
 		return rewriteValuedec_OpStore_0(v)
 	case OpStringLen:
-		return rewriteValuedec_OpStringLen_0(v)
+		// match: (StringLen (StringMake _ len))
+		// cond:
+		// result: len
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpStringMake {
+				break
+			}
+			_ = v_0.Args[1]
+			len := v_0.Args[1]
+			v.reset(OpCopy)
+			v.Type = len.Type
+			v.AddArg(len)
+			return true
+		}
+		return false
+
 	case OpStringPtr:
-		return rewriteValuedec_OpStringPtr_0(v)
-	}
-	return false
-}
-func rewriteValuedec_OpComplexImag_0(v *Value) bool {
-	// match: (ComplexImag (ComplexMake _ imag))
-	// cond:
-	// result: imag
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpComplexMake {
-			break
+		// match: (StringPtr (StringMake ptr _))
+		// cond:
+		// result: ptr
+		for {
+			v_0 := v.Args[0]
+			if v_0.Op != OpStringMake {
+				break
+			}
+			_ = v_0.Args[1]
+			ptr := v_0.Args[0]
+			v.reset(OpCopy)
+			v.Type = ptr.Type
+			v.AddArg(ptr)
+			return true
 		}
-		_ = v_0.Args[1]
-		imag := v_0.Args[1]
-		v.reset(OpCopy)
-		v.Type = imag.Type
-		v.AddArg(imag)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpComplexReal_0(v *Value) bool {
-	// match: (ComplexReal (ComplexMake real _))
-	// cond:
-	// result: real
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpComplexMake {
-			break
-		}
-		_ = v_0.Args[1]
-		real := v_0.Args[0]
-		v.reset(OpCopy)
-		v.Type = real.Type
-		v.AddArg(real)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpIData_0(v *Value) bool {
-	// match: (IData (IMake _ data))
-	// cond:
-	// result: data
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpIMake {
-			break
-		}
-		_ = v_0.Args[1]
-		data := v_0.Args[1]
-		v.reset(OpCopy)
-		v.Type = data.Type
-		v.AddArg(data)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpITab_0(v *Value) bool {
-	b := v.Block
-	_ = b
-	// match: (ITab (IMake itab _))
-	// cond:
-	// result: itab
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpIMake {
-			break
-		}
-		_ = v_0.Args[1]
-		itab := v_0.Args[0]
-		v.reset(OpCopy)
-		v.Type = itab.Type
-		v.AddArg(itab)
-		return true
+		return false
+
 	}
 	return false
 }
@@ -253,60 +325,6 @@ func rewriteValuedec_OpLoad_0(v *Value) bool {
 		v1.AddArg(v2)
 		v1.AddArg(mem)
 		v.AddArg(v1)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpSliceCap_0(v *Value) bool {
-	// match: (SliceCap (SliceMake _ _ cap))
-	// cond:
-	// result: cap
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpSliceMake {
-			break
-		}
-		_ = v_0.Args[2]
-		cap := v_0.Args[2]
-		v.reset(OpCopy)
-		v.Type = cap.Type
-		v.AddArg(cap)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpSliceLen_0(v *Value) bool {
-	// match: (SliceLen (SliceMake _ len _))
-	// cond:
-	// result: len
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpSliceMake {
-			break
-		}
-		_ = v_0.Args[2]
-		len := v_0.Args[1]
-		v.reset(OpCopy)
-		v.Type = len.Type
-		v.AddArg(len)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpSlicePtr_0(v *Value) bool {
-	// match: (SlicePtr (SliceMake ptr _ _))
-	// cond:
-	// result: ptr
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpSliceMake {
-			break
-		}
-		_ = v_0.Args[2]
-		ptr := v_0.Args[0]
-		v.reset(OpCopy)
-		v.Type = ptr.Type
-		v.AddArg(ptr)
 		return true
 	}
 	return false
@@ -478,42 +496,6 @@ func rewriteValuedec_OpStore_0(v *Value) bool {
 		v1.AddArg(itab)
 		v1.AddArg(mem)
 		v.AddArg(v1)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpStringLen_0(v *Value) bool {
-	// match: (StringLen (StringMake _ len))
-	// cond:
-	// result: len
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpStringMake {
-			break
-		}
-		_ = v_0.Args[1]
-		len := v_0.Args[1]
-		v.reset(OpCopy)
-		v.Type = len.Type
-		v.AddArg(len)
-		return true
-	}
-	return false
-}
-func rewriteValuedec_OpStringPtr_0(v *Value) bool {
-	// match: (StringPtr (StringMake ptr _))
-	// cond:
-	// result: ptr
-	for {
-		v_0 := v.Args[0]
-		if v_0.Op != OpStringMake {
-			break
-		}
-		_ = v_0.Args[1]
-		ptr := v_0.Args[0]
-		v.reset(OpCopy)
-		v.Type = ptr.Type
-		v.AddArg(ptr)
 		return true
 	}
 	return false
