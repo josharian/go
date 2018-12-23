@@ -672,6 +672,8 @@ func Main(archInit func(*Arch)) {
 	Curfn = nil
 	peekitabs()
 
+	return
+
 	// Phase 8: Compile top level functions.
 	// Don't use range--walk can add functions to xtop.
 	timings.Start("be", "compilefuncs")
