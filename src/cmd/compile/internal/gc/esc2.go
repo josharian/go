@@ -1363,6 +1363,7 @@ func (e *EscState) cleanup(all []*Node) {
 			escaped := esc != EscNone
 			if escaped != loc.escapes {
 				Warnl(n.Pos, "noooo: %v (%v) is 0x%x, but %v", n, n.Op, esc, loc.escapes)
+				panic("mismatch")
 			}
 
 			switch n.Op {
@@ -1398,6 +1399,7 @@ func (e *EscState) cleanup(all []*Node) {
 				loc.paramEsc = finalizeEsc(loc.paramEsc)
 				if want != loc.paramEsc {
 					Warnl(n.Pos, "waahh: %v is 0x%x, but 0x%x", n, want, loc.paramEsc)
+					panic("mismatch2")
 				}
 			}
 		}
