@@ -1848,8 +1848,20 @@ func walkprint(nn *Node, init *Nodes) *Node {
 	}
 	nn.List.Set(t)
 
+	calls := mkprintcalls(nn.List, init)
+	typecheckslice(calls, ctxStmt)
+	walkexprlist(calls, init)
+
+	r := nod(OEMPTY, nil, nil)
+	r = typecheck(r, ctxStmt)
+	r = walkexpr(r, init)
+	r.Ninit.Set(calls)
+	return r
+}
+
+func mkprintcalls(args Nodes, init *Nodes) []*Node {
 	calls := []*Node{mkcall("printlock", nil, init)}
-	for i, n := range nn.List.Slice() {
+	for i, n := range args.Slice() {
 		if n.Op == OLITERAL {
 			switch n.Val().Ctype() {
 			case CTRUNE:
@@ -1867,7 +1879,7 @@ func walkprint(nn *Node, init *Nodes) *Node {
 			n = defaultlit(n, types.Types[TINT64])
 		}
 		n = defaultlit(n, nil)
-		nn.List.SetIndex(i, n)
+		args.SetIndex(i, n)
 		if n.Type == nil || n.Type.Etype == TFORW {
 			continue
 		}
@@ -1932,15 +1944,7 @@ func walkprint(nn *Node, init *Nodes) *Node {
 	}
 
 	calls = append(calls, mkcall("printunlock", nil, init))
-
-	typecheckslice(calls, ctxStmt)
-	walkexprlist(calls, init)
-
-	r := nod(OEMPTY, nil, nil)
-	r = typecheck(r, ctxStmt)
-	r = walkexpr(r, init)
-	r.Ninit.Set(calls)
-	return r
+	return calls
 }
 
 func callnew(t *types.Type) *Node {
