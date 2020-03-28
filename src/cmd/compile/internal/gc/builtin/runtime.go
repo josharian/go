@@ -60,6 +60,14 @@ func printnl()
 func printsp()
 func printlock()
 func printunlock()
+func printonestring(string)
+func printonenl()
+func printonesp()
+func printlockstring(string)
+func printstringunlock(string)
+func printnlunlock()
+func printoneint(int64)
+func printoneuint(uint64)
 
 func concatstring2(*[32]byte, string, string) string
 func concatstring3(*[32]byte, string, string, string) string

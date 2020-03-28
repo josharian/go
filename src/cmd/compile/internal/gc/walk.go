@@ -1882,14 +1882,140 @@ func walkprint(nn *Node, init *Nodes) *Node {
 }
 
 func mkprintcalls(args Nodes, init *Nodes) []*Node {
-	calls := []*Node{mkcall("printlock", nil, init)}
+	// Construct a sequence of things to print.
+	// Add a dummy entry for lock/unlock at beginning/end.
+	lock := new(Node)   // sentinel value
+	unlock := new(Node) // sentinel value
+
+	print := make([]*Node, 0, args.Len()+2)
+	print = append(print, lock)
 	for _, n := range args.Slice() {
 		if n.Type == nil || n.Type.Etype == TFORW {
+			// TODO(josharian): why is this necessary?
 			continue
 		}
+		if n.Type.Etype == Txxx {
+			Fatalf("mkprintcalls: %v has etype Txxx", n)
+		}
+		print = append(print, n)
+	}
+	print = append(print, unlock)
 
-		var on *Node
+	// etype return n's etype for the purposes of printing.
+	// It collapses some etypes; for example, float32 and float64 both return TFLOAT64.
+	// It returns Txxx for nodes with no type, which can only be lock/unlock.
+	etype := func(n *Node) types.EType {
+		if n.Type == nil {
+			return Txxx
+		}
 		switch n.Type.Etype {
+		case TPTR, TCHAN, TMAP, TFUNC, TUNSAFEPTR:
+			return TPTR
+		case TUINT, TUINT8, TUINT16, TUINT32, TUINT64, TUINTPTR:
+			return TUINT
+		case TINT, TINT8, TINT16, TINT32, TINT64:
+			return TINT
+		case TFLOAT32, TFLOAT64:
+			return TFLOAT64
+		case TCOMPLEX64, TCOMPLEX128:
+			return TCOMPLEX128
+		}
+		return n.Type.Etype
+	}
+
+	// Special constant strings used in print functions.
+	type printStrType uint8
+	const (
+		other printStrType = iota // non-constant or constant other than space/nl
+		nl                        // "\n"
+		space                     // " "
+	)
+	// strtype returns n's special constant string value from the list above.
+	strtype := func(n *Node) printStrType {
+		if !Isconst(n, CTSTR) {
+			return other
+		}
+		switch strlit(n) {
+		case " ":
+			return space
+		case "\n":
+			return nl
+		}
+		return other
+	}
+
+	calls := make([]*Node, 0, len(print))
+
+	// Go through the print queue, inserting calls.
+	// When possible, coalesce multiple print queue items into a single call.
+	for i := 0; i < len(print); {
+		// Try to print three things at once.
+		if i+2 < len(print) {
+			var call *Node
+			a, b, c := print[i], print[i+1], print[i+2]
+			switch [3]types.EType{etype(a), etype(b), etype(c)} {
+			case [3]types.EType{Txxx, TSTRING, Txxx}:
+				// Lock, print string, unlock.
+				switch strtype(b) {
+				case nl:
+					call = mkcall("printonenl", nil, init)
+				case space:
+					call = mkcall("printonesp", nil, init)
+				case other:
+					call = mkcall("printonestring", nil, init, conv(b, types.Types[TSTRING]))
+				}
+			case [3]types.EType{Txxx, TINT, Txxx}:
+				// Lock, print int, unlock.
+				call = mkcall("printoneint", nil, init, conv(b, types.Types[TINT64]))
+			case [3]types.EType{Txxx, TUINT, Txxx}:
+				// Lock, print uint, unlock.
+				call = mkcall("printoneuint", nil, init, conv(b, types.Types[TUINT64]))
+			}
+			if call != nil {
+				// Found a match.
+				calls = append(calls, call)
+				i += 3
+				continue
+			}
+		}
+
+		// Try to print two things at once.
+		if i+1 < len(print) {
+			var call *Node
+			a, b := print[i], print[i+1]
+			switch [2]types.EType{etype(a), etype(b)} {
+			case [2]types.EType{Txxx, TSTRING}:
+				// Lock, print string.
+				call = mkcall("printlockstring", nil, init, conv(b, types.Types[TSTRING]))
+			case [2]types.EType{TSTRING, Txxx}:
+				// Print string, unlock.
+				switch strtype(a) {
+				case nl:
+					call = mkcall("printnlunlock", nil, init)
+				default:
+					call = mkcall("printstringunlock", nil, init, conv(a, types.Types[TSTRING]))
+				}
+			}
+			if call != nil {
+				// Found a match.
+				calls = append(calls, call)
+				i += 2
+				continue
+			}
+		}
+
+		// Print one thing.
+		n := print[i]
+		var on *Node
+		switch etype(n) {
+		case Txxx:
+			if i == 0 {
+				// Lock.
+				on = syslook("printlock")
+			} else {
+				// Unlock.
+				on = syslook("printunlock")
+			}
 		case TINTER:
 			if n.Type.IsEmptyInterface() {
 				on = syslook("printeface")
@@ -1897,37 +2023,33 @@ func mkprintcalls(args Nodes, init *Nodes) []*Node {
 				on = syslook("printiface")
 			}
 			on = substArgTypes(on, n.Type) // any-1
-		case TPTR, TCHAN, TMAP, TFUNC, TUNSAFEPTR:
+		case TPTR:
 			on = syslook("printpointer")
 			on = substArgTypes(on, n.Type) // any-1
 		case TSLICE:
 			on = syslook("printslice")
 			on = substArgTypes(on, n.Type) // any-1
-		case TUINT, TUINT8, TUINT16, TUINT32, TUINT64, TUINTPTR:
+		case TUINT:
 			if isRuntimePkg(n.Type.Sym.Pkg) && n.Type.Sym.Name == "hex" {
 				on = syslook("printhex")
 			} else {
 				on = syslook("printuint")
 			}
-		case TINT, TINT8, TINT16, TINT32, TINT64:
+		case TINT:
 			on = syslook("printint")
-		case TFLOAT32, TFLOAT64:
+		case TFLOAT64:
 			on = syslook("printfloat")
-		case TCOMPLEX64, TCOMPLEX128:
+		case TCOMPLEX128:
 			on = syslook("printcomplex")
 		case TBOOL:
 			on = syslook("printbool")
 		case TSTRING:
-			cs := ""
-			if Isconst(n, CTSTR) {
-				cs = strlit(n)
-			}
-			switch cs {
-			case " ":
+			switch strtype(n) {
+			case space:
 				on = syslook("printsp")
-			case "\n":
+			case nl:
 				on = syslook("printnl")
-			default:
+			case other:
 				on = syslook("printstring")
 			}
 		default:
@@ -1942,9 +2064,9 @@ func mkprintcalls(args Nodes, init *Nodes) []*Node {
 			r.List.Append(n)
 		}
 		calls = append(calls, r)
+		i++
 	}
 
-	calls = append(calls, mkcall("printunlock", nil, init))
 	return calls
 }
 

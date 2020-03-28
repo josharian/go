@@ -107,8 +107,35 @@ func printsp() {
 	printstring(" ")
 }
 
+func printonesp() {
+	printlock()
+	printstring(" ")
+	printunlock()
+}
+
 func printnl() {
 	printstring("\n")
+}
+
+func printonenl() {
+	printlock()
+	printstring("\n")
+	printunlock()
+}
+
+func printnlunlock() {
+	printstring("\n")
+	printunlock()
+}
+
+func printlockstring(s string) {
+	printlock()
+	printstring(s)
+}
+
+func printstringunlock(s string) {
+	printstring(s)
+	printunlock()
 }
 
 func printbool(v bool) {
@@ -240,6 +267,24 @@ func printpointer(p unsafe.Pointer) {
 
 func printstring(s string) {
 	gwrite(bytes(s))
+}
+
+func printonestring(s string) {
+	printlock()
+	gwrite(bytes(s))
+	printunlock()
+}
+
+func printoneint(v int64) {
+	printlock()
+	printint(v)
+	printunlock()
+}
+
+func printoneuint(v uint64) {
+	printlock()
+	printuint(v)
+	printunlock()
 }
 
 func printslice(s []byte) {
