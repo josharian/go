@@ -1938,10 +1938,7 @@ func mkprintcalls(args Nodes, init *Nodes) []*Node {
 		r := nod(OCALL, on, nil)
 		if params := on.Type.Params().FieldSlice(); len(params) > 0 {
 			t := params[0].Type
-			if !types.Identical(t, n.Type) {
-				n = nod(OCONV, n, nil)
-				n.Type = t
-			}
+			n = conv(n, t)
 			r.List.Append(n)
 		}
 		calls = append(calls, r)
