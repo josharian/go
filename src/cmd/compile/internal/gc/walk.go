@@ -1829,6 +1829,28 @@ func walkprint(nn *Node, init *Nodes) *Node {
 		nn.List.Set(t)
 	}
 
+	// Process constants.
+	for i, n := range nn.List.Slice() {
+		if n.Op == OLITERAL {
+			switch n.Val().Ctype() {
+			case CTRUNE:
+				n = defaultlit(n, types.Runetype)
+
+			case CTINT:
+				n = defaultlit(n, types.Types[TINT64])
+
+			case CTFLT:
+				n = defaultlit(n, types.Types[TFLOAT64])
+			}
+		}
+
+		if n.Op != OLITERAL && n.Type != nil && n.Type.Etype == TIDEAL {
+			n = defaultlit(n, types.Types[TINT64])
+		}
+		n = defaultlit(n, nil)
+		nn.List.SetIndex(i, n)
+	}
+
 	// Collapse runs of constant strings.
 	s := nn.List.Slice()
 	t := make([]*Node, 0, len(s))
@@ -1861,25 +1883,7 @@ func walkprint(nn *Node, init *Nodes) *Node {
 
 func mkprintcalls(args Nodes, init *Nodes) []*Node {
 	calls := []*Node{mkcall("printlock", nil, init)}
-	for i, n := range args.Slice() {
-		if n.Op == OLITERAL {
-			switch n.Val().Ctype() {
-			case CTRUNE:
-				n = defaultlit(n, types.Runetype)
-
-			case CTINT:
-				n = defaultlit(n, types.Types[TINT64])
-
-			case CTFLT:
-				n = defaultlit(n, types.Types[TFLOAT64])
-			}
-		}
-
-		if n.Op != OLITERAL && n.Type != nil && n.Type.Etype == TIDEAL {
-			n = defaultlit(n, types.Types[TINT64])
-		}
-		n = defaultlit(n, nil)
-		args.SetIndex(i, n)
+	for _, n := range args.Slice() {
 		if n.Type == nil || n.Type.Etype == TFORW {
 			continue
 		}
