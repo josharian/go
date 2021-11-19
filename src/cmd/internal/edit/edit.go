@@ -74,11 +74,23 @@ func (b *Buffer) Bytes() []byte {
 	var new []byte
 	offset := 0
 	for i, e := range b.q {
-		if e.start < offset {
+		start := e.start
+		if start < offset {
 			e0 := b.q[i-1]
-			panic(fmt.Sprintf("overlapping edits: [%d,%d)->%q, [%d,%d)->%q", e0.start, e0.end, e0.new, e.start, e.end, e.new))
+			if e.new == "" && e0.new == "" {
+				// Both are deletes, which can be safely merged.
+				if e.end < e0.end {
+					// e is subsumed by e0. Ignore it entirely.
+					continue
+				}
+				// e's deletion continues past the end of e0's.
+				// Start deleting where e0 left off.
+				start = offset
+			} else {
+				panic(fmt.Sprintf("overlapping edits: [%d,%d)->%q, [%d,%d)->%q", e0.start, e0.end, e0.new, e.start, e.end, e.new))
+			}
 		}
-		new = append(new, b.old[offset:e.start]...)
+		new = append(new, b.old[offset:start]...)
 		offset = e.end
 		new = append(new, e.new...)
 	}
