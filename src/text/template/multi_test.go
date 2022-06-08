@@ -98,6 +98,9 @@ var multiExecTests = []execTest{
 	// User-defined function: test argument evaluator.
 	{"testFunc literal", `{{oneArg "joe"}}`, "oneArg=joe", tVal, true},
 	{"testFunc .", `{{oneArg .}}`, "oneArg=joe", "joe", true},
+
+	// Return.
+	{"return only terminates nested template", `{{define "a"}}a{{return}}b{{end}}y{{template "a"}}y`, "yay", nil, true},
 }
 
 // These strings are also in testdata/*.

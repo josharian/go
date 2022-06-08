@@ -409,6 +409,8 @@ func (t *Tree) action() (n Node) {
 		return t.templateControl()
 	case itemWith:
 		return t.withControl()
+	case itemReturn:
+		return t.returnControl()
 	}
 	t.backup()
 	token := t.peek()
@@ -587,6 +589,15 @@ func (t *Tree) rangeControl() Node {
 // If keyword is past.
 func (t *Tree) withControl() Node {
 	return t.newWith(t.parseControl(false, "with"))
+}
+
+// Return:
+//
+//	{{return}}
+//
+// Return keyword is past.
+func (t *Tree) returnControl() Node {
+	return t.newReturn(t.expect(itemRightDelim, "return").pos)
 }
 
 // End:

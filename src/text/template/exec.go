@@ -158,6 +158,9 @@ func (s *state) writeError(err error) {
 // level of Parse.
 func errRecover(errp *error) {
 	e := recover()
+	if e == walkReturn {
+		return
+	}
 	if e != nil {
 		switch err := e.(type) {
 		case runtime.Error:
@@ -248,6 +251,7 @@ func (t *Template) DefinedTemplates() string {
 var (
 	walkBreak    = errors.New("break")
 	walkContinue = errors.New("continue")
+	walkReturn   = errors.New("return")
 )
 
 // Walk functions step through the major pieces of the template structure,
@@ -275,6 +279,8 @@ func (s *state) walk(dot reflect.Value, node parse.Node) {
 		}
 	case *parse.RangeNode:
 		s.walkRange(dot, node)
+	case *parse.ReturnNode:
+		panic(walkReturn)
 	case *parse.TemplateNode:
 		s.walkTemplate(dot, node)
 	case *parse.TextNode:
@@ -420,7 +426,15 @@ func (s *state) walkRange(dot reflect.Value, r *parse.RangeNode) {
 	}
 }
 
+// consumePanicWalkReturn converts panics of walkReturn to no-ops.
+func consumePanicWalkReturn() {
+	if r := recover(); r != nil && r != walkReturn {
+		panic(r)
+	}
+}
+
 func (s *state) walkTemplate(dot reflect.Value, t *parse.TemplateNode) {
+	defer consumePanicWalkReturn()
 	s.at(t)
 	tmpl := s.tmpl.Lookup(t.Name)
 	if tmpl == nil {

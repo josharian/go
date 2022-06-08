@@ -73,6 +73,7 @@ const (
 	NodeComment                    // A comment.
 	NodeBreak                      // A break action.
 	NodeContinue                   // A continue action.
+	NodeReturn                     // A return action.
 )
 
 // Nodes.
@@ -967,6 +968,33 @@ func (t *Tree) newWith(pos Pos, line int, pipe *PipeNode, list, elseList *ListNo
 
 func (w *WithNode) Copy() Node {
 	return w.tr.newWith(w.Pos, w.Line, w.Pipe.CopyPipe(), w.List.CopyList(), w.ElseList.CopyList())
+}
+
+// ReturnNode represents a {{return}} action.
+type ReturnNode struct {
+	NodeType
+	Pos
+	tr *Tree
+}
+
+func (t *Tree) newReturn(pos Pos) *ReturnNode {
+	return &ReturnNode{tr: t, NodeType: NodeReturn, Pos: pos}
+}
+
+func (e *ReturnNode) String() string {
+	return "{{return}}"
+}
+
+func (e *ReturnNode) writeTo(sb *strings.Builder) {
+	sb.WriteString(e.String())
+}
+
+func (t *ReturnNode) tree() *Tree {
+	return t.tr
+}
+
+func (e *ReturnNode) Copy() Node {
+	return e.tr.newReturn(e.Pos)
 }
 
 // TemplateNode represents a {{template}} action.

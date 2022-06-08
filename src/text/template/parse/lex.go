@@ -73,6 +73,7 @@ const (
 	itemRange    // range keyword
 	itemTemplate // template keyword
 	itemWith     // with keyword
+	itemReturn   // return keyword
 )
 
 var key = map[string]itemType{
@@ -84,6 +85,7 @@ var key = map[string]itemType{
 	"else":     itemElse,
 	"end":      itemEnd,
 	"if":       itemIf,
+	"return":   itemReturn,
 	"range":    itemRange,
 	"nil":      itemNil,
 	"template": itemTemplate,
