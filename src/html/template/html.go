@@ -136,10 +136,21 @@ var htmlNospaceNormReplacementTable = []string{
 	'`': "&#96;",
 }
 
+type lazyStringsBuilder struct {
+	*strings.Builder
+}
+
+func (b *lazyStringsBuilder) init() {
+	if b.Builder == nil {
+		b.Builder = new(strings.Builder)
+	}
+}
+
 // htmlReplacer returns s with runes replaced according to replacementTable
 // and when badRunes is true, certain bad runes are allowed through unescaped.
 func htmlReplacer(s string, replacementTable []string, badRunes bool) string {
-	written, b := 0, new(strings.Builder)
+	written := 0
+	var b lazyStringsBuilder
 	r, w := rune(0), 0
 	for i := 0; i < len(s); i += w {
 		// Cannot use 'for range s' because we need to preserve the width
@@ -148,6 +159,7 @@ func htmlReplacer(s string, replacementTable []string, badRunes bool) string {
 		r, w = utf8.DecodeRuneInString(s[i:])
 		if int(r) < len(replacementTable) {
 			if repl := replacementTable[r]; len(repl) != 0 {
+				b.init()
 				if written == 0 {
 					b.Grow(len(s))
 				}
@@ -160,6 +172,7 @@ func htmlReplacer(s string, replacementTable []string, badRunes bool) string {
 			// IE does not allow these ranges in unquoted attrs.
 		} else if 0xfdd0 <= r && r <= 0xfdef || 0xfff0 <= r && r <= 0xffff {
 			if written == 0 {
+				b.init()
 				b.Grow(len(s))
 			}
 			fmt.Fprintf(b, "%s&#x%x;", s[written:i], r)
@@ -169,6 +182,7 @@ func htmlReplacer(s string, replacementTable []string, badRunes bool) string {
 	if written == 0 {
 		return s
 	}
+	b.init()
 	b.WriteString(s[written:])
 	return b.String()
 }
