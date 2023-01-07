@@ -5,7 +5,6 @@
 package template
 
 import (
-	"fmt"
 	"strings"
 )
 
@@ -140,7 +139,10 @@ func processURLOnto(s string, norm bool, b *strings.Builder) (modified bool, sb 
 			b.Grow(len(s) + 16)
 		}
 		b.WriteString(s[written:i])
-		fmt.Fprintf(b, "%%%02x", c)
+		b.WriteByte('%')
+		const hex = "0123456789abcdef"
+		b.WriteByte(hex[c>>4])
+		b.WriteByte(hex[c&0xF])
 		written = i + 1
 	}
 	if written != 0 {
