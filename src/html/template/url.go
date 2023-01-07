@@ -75,18 +75,20 @@ func urlProcessor(norm bool, args ...any) string {
 	if t == contentTypeURL {
 		norm = true
 	}
-	var b strings.Builder
-	if processURLOnto(s, norm, &b) {
+	modified, b := processURLOnto(s, norm, nil)
+	if modified {
 		return b.String()
 	}
 	return s
 }
 
-// processURLOnto appends a normalized URL corresponding to its input to b,
-// iff that appended content is different from s.
-// If the content is identical to s, it leaves b unchanged.
-// processURLOnto reports whether it appended to b.
-func processURLOnto(s string, norm bool, b *strings.Builder) bool {
+// processURLOnto normalizes the URL s.
+// If normalizing s does not required modifications, it will not write to b;
+// in this case, the caller is responsible for writing s to b (as desired).
+// If normalizing s requires modifications, it writes the full, modified version to b.
+// If b is nil, processURLOnto will allocate a new strings.Builder.
+// processURLOnto reports whether modifications occurred and returns the builder used.
+func processURLOnto(s string, norm bool, b *strings.Builder) (modified bool, sb *strings.Builder) {
 	written := 0
 	// The byte loop below assumes that all URLs use UTF-8 as the
 	// content-encoding. This is similar to the URI to IRI encoding scheme
@@ -132,17 +134,19 @@ func processURLOnto(s string, norm bool, b *strings.Builder) bool {
 			}
 		}
 		if written == 0 {
+			if b == nil {
+				b = new(strings.Builder)
+			}
 			b.Grow(len(s) + 16)
 		}
 		b.WriteString(s[written:i])
 		fmt.Fprintf(b, "%%%02x", c)
 		written = i + 1
 	}
-	if written == 0 {
-		return false
+	if written != 0 {
+		b.WriteString(s[written:])
 	}
-	b.WriteString(s[written:])
-	return true
+	return written != 0, b
 }
 
 // Filters and normalizes srcset values which are comma separated
@@ -155,8 +159,8 @@ func srcsetFilterAndEscaper(args ...any) string {
 	case contentTypeURL:
 		// Normalizing gets rid of all HTML whitespace
 		// which separate the image URL from its metadata.
-		var b strings.Builder
-		if processURLOnto(s, true, &b) {
+		modified, b := processURLOnto(s, true, nil)
+		if modified {
 			s = b.String()
 		}
 		// Additionally, commas separate one source from another.
@@ -213,7 +217,8 @@ func filterSrcsetElement(s string, left int, right int, b *strings.Builder) {
 		}
 		if metadataOk {
 			b.WriteString(s[left:start])
-			if !processURLOnto(url, true, b) {
+			modified, _ := processURLOnto(url, true, b)
+			if !modified {
 				b.WriteString(url)
 			}
 			b.WriteString(s[end:right])
