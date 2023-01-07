@@ -136,7 +136,7 @@ func processURLOnto(s string, norm bool, b *strings.Builder) (modified bool, sb 
 			if b == nil {
 				b = new(strings.Builder)
 			}
-			b.Grow(len(s) + 16)
+			b.Grow(len(s))
 		}
 		b.WriteString(s[written:i])
 		b.WriteByte('%')
