@@ -191,7 +191,7 @@ func htmlReplacer(s string, replacementTable []string, badRunes bool) string {
 // For example, `<b>&iexcl;Hi!</b> <script>...</script>` -> `&iexcl;Hi! `.
 func stripTags(html string) string {
 	var b strings.Builder
-	s, c, i, allText := []byte(html), context{}, 0, true
+	s, c, i := []byte(html), context{}, 0
 	// Using the transition funcs helps us avoid mangling
 	// `<div title="1>2">` or `I <3 Ponies!`.
 	for i != len(s) {
@@ -214,9 +214,13 @@ func stripTags(html string) string {
 						}
 					}
 				}
+				if i == 0 && j == len(html) {
+					return html
+				}
+				if b.Cap() == 0 {
+					b.Grow(len(html))
+				}
 				b.Write(s[i:j])
-			} else {
-				allText = false
 			}
 			c, i = d, i1
 			continue
@@ -231,9 +235,7 @@ func stripTags(html string) string {
 		}
 		c, i = context{state: stateTag, element: c.element}, i1
 	}
-	if allText {
-		return html
-	} else if c.state == stateText || c.state == stateRCDATA {
+	if c.state == stateText || c.state == stateRCDATA {
 		b.Write(s[i:])
 	}
 	return b.String()
