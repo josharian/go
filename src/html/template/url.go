@@ -82,10 +82,11 @@ func urlProcessor(norm bool, args ...any) string {
 	return s
 }
 
-// processURLOnto appends a normalized URL corresponding to its input to b
-// and reports whether the appended content differs from s.
+// processURLOnto appends a normalized URL corresponding to its input to b,
+// iff that appended content is different from s.
+// If the content is identical to s, it leaves b unchanged.
+// processURLOnto reports whether it appended to b.
 func processURLOnto(s string, norm bool, b *strings.Builder) bool {
-	b.Grow(len(s) + 16)
 	written := 0
 	// The byte loop below assumes that all URLs use UTF-8 as the
 	// content-encoding. This is similar to the URI to IRI encoding scheme
@@ -130,12 +131,18 @@ func processURLOnto(s string, norm bool, b *strings.Builder) bool {
 				continue
 			}
 		}
+		if written == 0 {
+			b.Grow(len(s) + 16)
+		}
 		b.WriteString(s[written:i])
 		fmt.Fprintf(b, "%%%02x", c)
 		written = i + 1
 	}
+	if written == 0 {
+		return false
+	}
 	b.WriteString(s[written:])
-	return written != 0
+	return true
 }
 
 // Filters and normalizes srcset values which are comma separated
@@ -206,7 +213,9 @@ func filterSrcsetElement(s string, left int, right int, b *strings.Builder) {
 		}
 		if metadataOk {
 			b.WriteString(s[left:start])
-			processURLOnto(url, true, b)
+			if !processURLOnto(url, true, b) {
+				b.WriteString(url)
+			}
 			b.WriteString(s[end:right])
 			return
 		}
