@@ -170,6 +170,7 @@ func srcsetFilterAndEscaper(args ...any) string {
 	}
 
 	var b strings.Builder
+	b.Grow(len(s))
 	written := 0
 	for i := 0; i < len(s); i++ {
 		if s[i] == ',' {
