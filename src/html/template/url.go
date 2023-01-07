@@ -173,12 +173,12 @@ func srcsetFilterAndEscaper(args ...any) string {
 	written := 0
 	for i := 0; i < len(s); i++ {
 		if s[i] == ',' {
-			filterSrcsetElement(s, written, i, &b)
+			filterSrcsetElement(s[written:i], &b)
 			b.WriteString(",")
 			written = i + 1
 		}
 	}
-	filterSrcsetElement(s, written, len(s), &b)
+	filterSrcsetElement(s[written:], &b)
 	return b.String()
 }
 
@@ -195,35 +195,32 @@ func isHTMLSpaceOrASCIIAlnum(c byte) bool {
 	return (c < 0x80) && 0 != (htmlSpaceAndASCIIAlnumBytes[c>>3]&(1<<uint(c&0x7)))
 }
 
-func filterSrcsetElement(s string, left int, right int, b *strings.Builder) {
-	start := left
-	for start < right && isHTMLSpace(s[start]) {
+func filterSrcsetElement(s string, b *strings.Builder) {
+	start := 0
+	for start < len(s) && isHTMLSpace(s[start]) {
 		start++
 	}
-	end := right
-	for i := start; i < right; i++ {
-		if isHTMLSpace(s[i]) {
-			end = i
-			break
-		}
+	end := start
+	for end < len(s) && !isHTMLSpace(s[end]) {
+		end++
 	}
 	if url := s[start:end]; isSafeURL(url) {
 		// If image metadata is only spaces or alnums then
 		// we don't need to URL normalize it.
 		metadataOk := true
-		for i := end; i < right; i++ {
+		for i := end; i < len(s); i++ {
 			if !isHTMLSpaceOrASCIIAlnum(s[i]) {
 				metadataOk = false
 				break
 			}
 		}
 		if metadataOk {
-			b.WriteString(s[left:start])
+			b.WriteString(s[:start])
 			modified, _ := processURLOnto(url, true, b)
 			if !modified {
 				b.WriteString(url)
 			}
-			b.WriteString(s[end:right])
+			b.WriteString(s[end:])
 			return
 		}
 	}
