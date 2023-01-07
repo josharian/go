@@ -139,8 +139,13 @@ func indirectToStringerOrError(a any) any {
 	if a == nil {
 		return nil
 	}
+	// Avoid creating a reflect.Value in easy, common cases.
+	typ := reflect.TypeOf(a)
+	if typ.Kind() != reflect.Pointer || typ.Implements(fmtStringerType) || typ.Implements(errorType) {
+		return a
+	}
 	v := reflect.ValueOf(a)
-	for !v.Type().Implements(fmtStringerType) && !v.Type().Implements(errorType) && v.Kind() == reflect.Pointer && !v.IsNil() {
+	for v.Kind() == reflect.Pointer && !v.IsNil() && !v.Type().Implements(fmtStringerType) && !v.Type().Implements(errorType) {
 		v = v.Elem()
 	}
 	return v.Interface()
