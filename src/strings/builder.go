@@ -62,14 +62,6 @@ func (b *Builder) Reset() {
 	b.buf = nil
 }
 
-// grow copies the buffer to a new, larger buffer so that there are at least n
-// bytes of capacity beyond len(b.buf).
-func (b *Builder) grow(n int) {
-	x := len(b.buf)
-	buf := append(b.buf, make([]byte, n)...)
-	b.buf = buf[:x]
-}
-
 // Grow grows b's capacity, if necessary, to guarantee space for
 // another n bytes. After Grow(n), at least n bytes can be written to b
 // without another allocation. If n is negative, Grow panics.
@@ -79,7 +71,7 @@ func (b *Builder) Grow(n int) {
 		panic("strings.Builder.Grow: negative count")
 	}
 	if cap(b.buf)-len(b.buf) < n {
-		b.grow(n)
+		b.buf = append(b.buf, make([]byte, n)...)[:len(b.buf)]
 	}
 }
 
