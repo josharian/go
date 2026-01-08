@@ -161,7 +161,7 @@ var vcsHg = &Cmd{
 	// config options or certain extensions.
 	Env: []string{"HGPLAIN=1"},
 	RootNames: []rootName{
-		{filename: ".hg", isDir: true},
+		{filename: ".hg", isRoot: isDir},
 	},
 
 	CreateCmd:   []string{"clone -U -- {repo} {dir}"},
@@ -250,7 +250,7 @@ var vcsGit = &Cmd{
 	Name: "Git",
 	Cmd:  "git",
 	RootNames: []rootName{
-		{filename: ".git", isDir: true},
+		{filename: ".git", isRoot: isDirOrWorktree},
 	},
 
 	CreateCmd:   []string{"clone -- {repo} {dir}", "-go-internal-cd {dir} submodule update --init --recursive"},
@@ -364,7 +364,7 @@ var vcsBzr = &Cmd{
 	Name: "Bazaar",
 	Cmd:  "bzr",
 	RootNames: []rootName{
-		{filename: ".bzr", isDir: true},
+		{filename: ".bzr", isRoot: isDir},
 	},
 
 	CreateCmd: []string{"branch -- {repo} {dir}"},
@@ -487,7 +487,7 @@ var vcsSvn = &Cmd{
 	Name: "Subversion",
 	Cmd:  "svn",
 	RootNames: []rootName{
-		{filename: ".svn", isDir: true},
+		{filename: ".svn", isRoot: isDir},
 	},
 
 	CreateCmd:   []string{"checkout -- {repo} {dir}"},
@@ -570,8 +570,8 @@ var vcsFossil = &Cmd{
 	Name: "Fossil",
 	Cmd:  "fossil",
 	RootNames: []rootName{
-		{filename: ".fslckout", isDir: false},
-		{filename: "_FOSSIL_", isDir: false},
+		{filename: ".fslckout", isRoot: isFile},
+		{filename: "_FOSSIL_", isRoot: isFile},
 	},
 
 	CreateCmd:   []string{"-go-internal-mkdir {dir} clone -- {repo} " + filepath.Join("{dir}", fossilRepoName), "-go-internal-cd {dir} open .fossil"},
@@ -755,7 +755,7 @@ func (v *Cmd) Ping(scheme, repo string) error {
 	if !cfg.ModulesEnabled {
 		dir = filepath.Join(cfg.BuildContext.GOPATH, "src")
 	}
-	os.MkdirAll(dir, 0777) // Ignore errors — if unsuccessful, the command will likely fail.
+	os.MkdirAll(dir, 0o777) // Ignore errors — if unsuccessful, the command will likely fail.
 
 	release, err := base.AcquireNet()
 	if err != nil {
@@ -932,18 +932,63 @@ func FromDir(dir, srcRoot string) (repoDir string, vcsCmd *Cmd, err error) {
 // any of the listed root names.
 func isVCSRoot(dir string, rootNames []rootName) bool {
 	for _, root := range rootNames {
-		fi, err := os.Stat(filepath.Join(dir, root.filename))
-		if err == nil && fi.IsDir() == root.isDir {
+		path := filepath.Join(dir, root.filename)
+		if root.isRoot(path) {
 			return true
 		}
 	}
-
 	return false
 }
 
+// rootName specifies how to identify the root directory of a VCS.
 type rootName struct {
-	filename string
-	isDir    bool
+	filename string                 // name of file or directory to look for
+	isRoot   func(path string) bool // isRoot reports whether path signifies a VCS root
+}
+
+// isDir reports whether path is a directory.
+func isDir(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
+}
+
+// isFile reports whether path is a regular file.
+func isFile(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// isDirOrWorktree reports whether path is a directory or a git worktree .git file.
+// See https://go.dev/issue/58218.
+func isDirOrWorktree(path string) bool {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	if fi.IsDir() {
+		return true
+	}
+	// Is it a git worktree file?
+	// The format is "gitdir: <path>\n".
+	if !fi.Mode().IsRegular() || fi.Size() == 0 || fi.Size() > 4096 {
+		return false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	rest, ok := strings.CutPrefix(string(raw), "gitdir:")
+	if !ok {
+		return false
+	}
+	gitdir := strings.TrimSpace(rest)
+	if gitdir == "" {
+		return false
+	}
+	if !filepath.IsAbs(gitdir) {
+		gitdir = filepath.Join(filepath.Dir(path), gitdir)
+	}
+	return isDir(gitdir)
 }
 
 type vcsNotFoundError struct {
