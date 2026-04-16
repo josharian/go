@@ -1198,6 +1198,12 @@
 (AND x (MVN y)) => (BIC x y)
 (XOR x (MVN y)) => (EON x y)
 (OR  x (MVN y)) => (ORN x y)
+
+// Bitwise MUX: c ^ (d & (b ^ c)) => (b & d) | (c &^ d).
+// Both forms compute "select bits from b where d=1, else c".
+// The AND-BIC-OR form has better ILP: the AND and BIC are independent,
+// giving a 2-cycle critical path vs 3 for the XOR-AND-XOR chain.
+(XOR w (AND x (XOR y w))) => (OR (AND <v.Type> y x) (BIC <v.Type> w x))
 (MVN (XOR x y)) => (EON x y)
 (NEG (SUB x y)) => (SUB y x)
 (NEG (NEG x)) => x

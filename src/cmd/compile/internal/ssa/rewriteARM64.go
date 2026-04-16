@@ -16748,6 +16748,7 @@ func rewriteValueARM64_OpARM64UMODW(v *Value) bool {
 func rewriteValueARM64_OpARM64XOR(v *Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
+	b := v.Block
 	// match: (XOR x (MOVDconst [c]))
 	// result: (XORconst [c] x)
 	for {
@@ -16787,6 +16788,42 @@ func rewriteValueARM64_OpARM64XOR(v *Value) bool {
 			v.reset(OpARM64EON)
 			v.AddArg2(x, y)
 			return true
+		}
+		break
+	}
+	// match: (XOR w (AND x (XOR y w)))
+	// result: (OR (AND <v.Type> y x) (BIC <v.Type> w x))
+	for {
+		for _i0 := 0; _i0 <= 1; _i0, v_0, v_1 = _i0+1, v_1, v_0 {
+			w := v_0
+			if v_1.Op != OpARM64AND {
+				continue
+			}
+			_ = v_1.Args[1]
+			v_1_0 := v_1.Args[0]
+			v_1_1 := v_1.Args[1]
+			for _i1 := 0; _i1 <= 1; _i1, v_1_0, v_1_1 = _i1+1, v_1_1, v_1_0 {
+				x := v_1_0
+				if v_1_1.Op != OpARM64XOR {
+					continue
+				}
+				_ = v_1_1.Args[1]
+				v_1_1_0 := v_1_1.Args[0]
+				v_1_1_1 := v_1_1.Args[1]
+				for _i2 := 0; _i2 <= 1; _i2, v_1_1_0, v_1_1_1 = _i2+1, v_1_1_1, v_1_1_0 {
+					y := v_1_1_0
+					if w != v_1_1_1 {
+						continue
+					}
+					v.reset(OpARM64OR)
+					v0 := b.NewValue0(v.Pos, OpARM64AND, v.Type)
+					v0.AddArg2(y, x)
+					v1 := b.NewValue0(v.Pos, OpARM64BIC, v.Type)
+					v1.AddArg2(w, x)
+					v.AddArg2(v0, v1)
+					return true
+				}
+			}
 		}
 		break
 	}
