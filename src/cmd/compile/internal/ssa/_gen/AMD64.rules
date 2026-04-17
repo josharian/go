@@ -49,7 +49,8 @@
 (Select1 (NEGLflags (NEGQ (SBBQcarrymask x)))) => x
 
 
-(Mul64uhilo ...) => (MULQU2 ...)
+(Mul64uhilo x y) && buildcfg.GOAMD64 >= 3 => (MULXQ x y)
+(Mul64uhilo x y) => (MULQU2 x y)
 (Div128u ...) => (DIVQU2 ...)
 
 (Avg64u ...) => (AVGQU ...)

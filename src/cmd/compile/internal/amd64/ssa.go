@@ -477,6 +477,17 @@ func ssaGenValue(s *ssagen.State, v *ssa.Value) {
 		p.From.Type = obj.TYPE_REG
 		p.From.Reg = v.Args[1].Reg()
 
+	case ssa.OpAMD64MULXQ:
+		// Arg[0] is in DX (implicit MULX source)
+		// Arg[1] is the explicit source operand
+		// results: output[0]=hi, output[1]=lo
+		p := s.Prog(v.Op.Asm())
+		p.From.Type = obj.TYPE_REG
+		p.From.Reg = v.Args[1].Reg()
+		p.To.Type = obj.TYPE_REG
+		p.To.Reg = v.Reg0()
+		p.AddRestDest(obj.Addr{Type: obj.TYPE_REG, Reg: v.Reg1()})
+
 	case ssa.OpAMD64DIVQU2:
 		// Arg[0], Arg[1] are already in Dx, AX, as they're the only registers we allow
 		// results q in AX, r in DX
