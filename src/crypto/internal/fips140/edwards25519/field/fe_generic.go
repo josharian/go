@@ -54,18 +54,6 @@ func shiftRightBy51(a uint128) uint64 {
 }
 
 func feMulGeneric(v, a, b *Element) {
-	a0 := a.l0
-	a1 := a.l1
-	a2 := a.l2
-	a3 := a.l3
-	a4 := a.l4
-
-	b0 := b.l0
-	b1 := b.l1
-	b2 := b.l2
-	b3 := b.l3
-	b4 := b.l4
-
 	// Limb multiplication works like pen-and-paper columnar multiplication, but
 	// with 51-bit limbs instead of digits.
 	//
@@ -97,42 +85,7 @@ func feMulGeneric(v, a, b *Element) {
 	//              r4      r3      r2      r1      r0
 	//
 	// Finally we add up the columns into wide, overlapping limbs.
-
-	// r0 = a0×b0 + 19×(a1×b4 + a2×b3 + a3×b2 + a4×b1)
-	r0 := mul(a0, b0)
-	r0 = addMul19(r0, a1, b4)
-	r0 = addMul19(r0, a2, b3)
-	r0 = addMul19(r0, a3, b2)
-	r0 = addMul19(r0, a4, b1)
-
-	// r1 = a0×b1 + a1×b0 + 19×(a2×b4 + a3×b3 + a4×b2)
-	r1 := mul(a0, b1)
-	r1 = addMul(r1, a1, b0)
-	r1 = addMul19(r1, a2, b4)
-	r1 = addMul19(r1, a3, b3)
-	r1 = addMul19(r1, a4, b2)
-
-	// r2 = a0×b2 + a1×b1 + a2×b0 + 19×(a3×b4 + a4×b3)
-	r2 := mul(a0, b2)
-	r2 = addMul(r2, a1, b1)
-	r2 = addMul(r2, a2, b0)
-	r2 = addMul19(r2, a3, b4)
-	r2 = addMul19(r2, a4, b3)
-
-	// r3 = a0×b3 + a1×b2 + a2×b1 + a3×b0 + 19×a4×b4
-	r3 := mul(a0, b3)
-	r3 = addMul(r3, a1, b2)
-	r3 = addMul(r3, a2, b1)
-	r3 = addMul(r3, a3, b0)
-	r3 = addMul19(r3, a4, b4)
-
-	// r4 = a0×b4 + a1×b3 + a2×b2 + a3×b1 + a4×b0
-	r4 := mul(a0, b4)
-	r4 = addMul(r4, a1, b3)
-	r4 = addMul(r4, a2, b2)
-	r4 = addMul(r4, a3, b1)
-	r4 = addMul(r4, a4, b0)
-
+	//
 	// After the multiplication, we need to reduce (carry) the five coefficients
 	// to obtain a result with limbs that are at most slightly larger than 2⁵¹,
 	// to respect the Element invariant.
@@ -159,18 +112,58 @@ func feMulGeneric(v, a, b *Element) {
 	//     r4 < 5 × 2⁵² × 2⁵²
 	//     r4 < 2¹⁰⁷
 	//
+	// We interleave the reduction with the multiplication to keep at most one
+	// wide uint128 accumulator live at a time, reducing register pressure.
+	// Input limbs are accessed through a and b directly rather than copied to
+	// local variables, allowing the compiler to reload them from memory as
+	// needed instead of competing with accumulators for registers.
 
+	// r0 = a0×b0 + 19×(a1×b4 + a2×b3 + a3×b2 + a4×b1)
+	r0 := mul(a.l0, b.l0)
+	r0 = addMul19(r0, a.l1, b.l4)
+	r0 = addMul19(r0, a.l2, b.l3)
+	r0 = addMul19(r0, a.l3, b.l2)
+	r0 = addMul19(r0, a.l4, b.l1)
 	c0 := shiftRightBy51(r0)
-	c1 := shiftRightBy51(r1)
-	c2 := shiftRightBy51(r2)
-	c3 := shiftRightBy51(r3)
-	c4 := shiftRightBy51(r4)
+	rr0 := r0.lo & maskLow51Bits
 
-	rr0 := r0.lo&maskLow51Bits + mul19(c4)
+	// r1 = a0×b1 + a1×b0 + 19×(a2×b4 + a3×b3 + a4×b2)
+	r1 := mul(a.l0, b.l1)
+	r1 = addMul(r1, a.l1, b.l0)
+	r1 = addMul19(r1, a.l2, b.l4)
+	r1 = addMul19(r1, a.l3, b.l3)
+	r1 = addMul19(r1, a.l4, b.l2)
+	c1 := shiftRightBy51(r1)
 	rr1 := r1.lo&maskLow51Bits + c0
+
+	// r2 = a0×b2 + a1×b1 + a2×b0 + 19×(a3×b4 + a4×b3)
+	r2 := mul(a.l0, b.l2)
+	r2 = addMul(r2, a.l1, b.l1)
+	r2 = addMul(r2, a.l2, b.l0)
+	r2 = addMul19(r2, a.l3, b.l4)
+	r2 = addMul19(r2, a.l4, b.l3)
+	c2 := shiftRightBy51(r2)
 	rr2 := r2.lo&maskLow51Bits + c1
+
+	// r3 = a0×b3 + a1×b2 + a2×b1 + a3×b0 + 19×a4×b4
+	r3 := mul(a.l0, b.l3)
+	r3 = addMul(r3, a.l1, b.l2)
+	r3 = addMul(r3, a.l2, b.l1)
+	r3 = addMul(r3, a.l3, b.l0)
+	r3 = addMul19(r3, a.l4, b.l4)
+	c3 := shiftRightBy51(r3)
 	rr3 := r3.lo&maskLow51Bits + c2
+
+	// r4 = a0×b4 + a1×b3 + a2×b2 + a3×b1 + a4×b0
+	r4 := mul(a.l0, b.l4)
+	r4 = addMul(r4, a.l1, b.l3)
+	r4 = addMul(r4, a.l2, b.l2)
+	r4 = addMul(r4, a.l3, b.l1)
+	r4 = addMul(r4, a.l4, b.l0)
+	c4 := shiftRightBy51(r4)
 	rr4 := r4.lo&maskLow51Bits + c3
+
+	rr0 += mul19(c4)
 
 	// Now all coefficients fit into 64-bit registers but are still too large to
 	// be passed around as an Element. We therefore do one last carry chain,
@@ -184,12 +177,6 @@ func feMulGeneric(v, a, b *Element) {
 }
 
 func feSquareGeneric(v, a *Element) {
-	l0 := a.l0
-	l1 := a.l1
-	l2 := a.l2
-	l3 := a.l3
-	l4 := a.l4
-
 	// Squaring works precisely like multiplication above, but thanks to its
 	// symmetry we get to group a few terms together.
 	//
@@ -213,41 +200,41 @@ func feSquareGeneric(v, a *Element) {
 	//              r4      r3      r2      r1      r0
 
 	// r0 = l0×l0 + 19×(l1×l4 + l2×l3 + l3×l2 + l4×l1) = l0×l0 + 19×2×(l1×l4 + l2×l3)
-	r0 := mul(l0, l0)
-	r0 = addMul38(r0, l1, l4)
-	r0 = addMul38(r0, l2, l3)
+	r0 := mul(a.l0, a.l0)
+	r0 = addMul38(r0, a.l1, a.l4)
+	r0 = addMul38(r0, a.l2, a.l3)
+	c0 := shiftRightBy51(r0)
+	rr0 := r0.lo & maskLow51Bits
 
 	// r1 = l0×l1 + l1×l0 + 19×(l2×l4 + l3×l3 + l4×l2) = 2×l0×l1 + 19×2×l2×l4 + 19×l3×l3
-	r1 := mul(l0*2, l1)
-	r1 = addMul38(r1, l2, l4)
-	r1 = addMul19(r1, l3, l3)
+	r1 := mul(a.l0*2, a.l1)
+	r1 = addMul38(r1, a.l2, a.l4)
+	r1 = addMul19(r1, a.l3, a.l3)
+	c1 := shiftRightBy51(r1)
+	rr1 := r1.lo&maskLow51Bits + c0
 
 	// r2 = l0×l2 + l1×l1 + l2×l0 + 19×(l3×l4 + l4×l3) = 2×l0×l2 + l1×l1 + 19×2×l3×l4
-	r2 := mul(l0*2, l2)
-	r2 = addMul(r2, l1, l1)
-	r2 = addMul38(r2, l3, l4)
+	r2 := mul(a.l0*2, a.l2)
+	r2 = addMul(r2, a.l1, a.l1)
+	r2 = addMul38(r2, a.l3, a.l4)
+	c2 := shiftRightBy51(r2)
+	rr2 := r2.lo&maskLow51Bits + c1
 
 	// r3 = l0×l3 + l1×l2 + l2×l1 + l3×l0 + 19×l4×l4 = 2×l0×l3 + 2×l1×l2 + 19×l4×l4
-	r3 := mul(l0*2, l3)
-	r3 = addMul(r3, l1*2, l2)
-	r3 = addMul19(r3, l4, l4)
+	r3 := mul(a.l0*2, a.l3)
+	r3 = addMul(r3, a.l1*2, a.l2)
+	r3 = addMul19(r3, a.l4, a.l4)
+	c3 := shiftRightBy51(r3)
+	rr3 := r3.lo&maskLow51Bits + c2
 
 	// r4 = l0×l4 + l1×l3 + l2×l2 + l3×l1 + l4×l0 = 2×l0×l4 + 2×l1×l3 + l2×l2
-	r4 := mul(l0*2, l4)
-	r4 = addMul(r4, l1*2, l3)
-	r4 = addMul(r4, l2, l2)
-
-	c0 := shiftRightBy51(r0)
-	c1 := shiftRightBy51(r1)
-	c2 := shiftRightBy51(r2)
-	c3 := shiftRightBy51(r3)
+	r4 := mul(a.l0*2, a.l4)
+	r4 = addMul(r4, a.l1*2, a.l3)
+	r4 = addMul(r4, a.l2, a.l2)
 	c4 := shiftRightBy51(r4)
-
-	rr0 := r0.lo&maskLow51Bits + mul19(c4)
-	rr1 := r1.lo&maskLow51Bits + c0
-	rr2 := r2.lo&maskLow51Bits + c1
-	rr3 := r3.lo&maskLow51Bits + c2
 	rr4 := r4.lo&maskLow51Bits + c3
+
+	rr0 += mul19(c4)
 
 	v.l0 = rr0&maskLow51Bits + mul19(rr4>>51)
 	v.l1 = rr1&maskLow51Bits + rr0>>51
