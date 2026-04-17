@@ -134,6 +134,35 @@ func schedule(f *Func) {
 	priq.inBlockUses = inBlockUses
 
 	for _, b := range f.Blocks {
+		// Detect whether carry chains in this block are long
+		// (continuation feeds continuation) or short (each trigger
+		// has at most one continuation). Long chains cause a
+		// scheduling cascade that increases register pressure, so
+		// we keep their triggers at ScoreFlags for phase separation.
+		// Short chains benefit from promoting triggers to ScoreDefault,
+		// which lets them interleave with other work.
+		longCarryChains := false
+		for _, v := range b.Values {
+			if !v.isFlagOp() || !v.hasFlagInput() {
+				continue
+			}
+			// v is a carry chain continuation. Check whether its
+			// flag input comes from another continuation (not a
+			// trigger), which means the chain is longer than 2.
+			for _, a := range v.Args {
+				if a.isFlagOp() {
+					pred := a
+					if pred.Op == OpSelect1 {
+						pred = pred.Args[0]
+					}
+					if pred.isFlagOp() && pred.hasFlagInput() {
+						longCarryChains = true
+					}
+					break
+				}
+			}
+		}
+
 		// Compute score. Larger numbers are scheduled closer to the end of the block.
 		for _, v := range b.Values {
 			switch {
@@ -173,7 +202,8 @@ func schedule(f *Func) {
 				score[v.ID] = ScoreMemory
 			case v.Op == OpSelect0 || v.Op == OpSelect1 || v.Op == OpSelectN:
 				// Tuple selectors need to appear immediately after the instruction
-				// that generates the tuple.
+				// that generates the tuple, to minimize the lifetime of the tuple
+				// and its fixed-register constraints (e.g., flags).
 				score[v.ID] = ScoreReadTuple
 			case v.hasFlagInput():
 				// Schedule flag-reading ops earlier, to minimize the lifetime
@@ -185,7 +215,22 @@ func schedule(f *Func) {
 				// value at a time.
 				// Note that this case is after the case above, so values
 				// which both read and generate flags are given ScoreReadFlags.
-				score[v.ID] = ScoreFlags
+				if v.Type.IsFlags() {
+					score[v.ID] = ScoreFlags
+				} else if longCarryChains {
+					// In blocks with long carry chains, keep tuple+flags
+					// ops delayed. Promoting them would start long
+					// sequential carry chains early, whose intermediates
+					// (at ScoreReadFlags) would rush ahead of pending
+					// producers, increasing register pressure.
+					score[v.ID] = ScoreFlags
+				} else {
+					// In blocks with short carry chains, promote
+					// tuple+flags ops to ScoreDefault. This avoids
+					// phase separation where all independent producers
+					// are scheduled before any flag-producing consumers.
+					score[v.ID] = ScoreDefault
+				}
 			case (len(v.Args) == 1 &&
 				v.Args[0].Op == OpPhi &&
 				v.Args[0].Uses > 1 &&
