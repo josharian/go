@@ -3200,22 +3200,51 @@ func (s *regAllocState) computeDesired() {
 
 	// TODO: Can we speed this up using the liveness information we have already
 	// from computeLive?
-	// TODO: Since we don't propagate information through phi nodes, can we do
-	// this as a single dominator tree walk instead of the iterative solution?
 	var desired desiredState
 	f := s.f
 	po := f.postorder()
+	var phiInputPrefs phiInputPrefSet
+	var edgeDesired desiredState
 	for {
 		changed := false
 		for _, b := range po {
 			desired.copy(&s.desired[b.ID])
+			phiInputPrefs.resetForBlock(len(b.Preds))
+			// If b is a loop header, identify which of its predecessors are
+			// direct back-edges from the same loop. We do not propagate
+			// phi-output desires across these back-edges: the desires often
+			// originate from downstream uses after the loop (e.g., ABI return
+			// registers), but the back-edge predecessor sits in the hot loop
+			// body. Pushing such desires into hot code tends to pessimize the
+			// loop body without recouping the cost.
+			//
+			// Checking only the predecessor's immediate loop, rather than
+			// walking outer loops, is intentionally narrow. It catches the
+			// important loop-body back-edges while keeping this heuristic cheap
+			// and avoiding extra suppression for nested-loop predecessors.
+			var headerLoop *loop
+			if l := s.loopnest.b2l[b.ID]; l != nil && l.header == b {
+				headerLoop = l
+			}
 			for i := len(b.Values) - 1; i >= 0; i-- {
 				v := b.Values[i]
 				prefs := desired.remove(v.ID)
 				if v.Op == OpPhi {
-					// TODO: if v is a phi, save desired register for phi inputs.
-					// For now, we just drop it and don't propagate
-					// desired registers back though phi nodes.
+					// Propagate the phi output's desired registers back to each
+					// phi input, in the corresponding predecessor's desired state.
+					// This lets downstream register constraints (e.g., ABI return
+					// registers via MakeResult) influence how predecessors place
+					// the values that feed into the phi.
+					if prefs[0] == noRegister {
+						continue
+					}
+					for j, a := range v.Args {
+						if headerLoop != nil && s.loopnest.b2l[b.Preds[j].b.ID] == headerLoop {
+							// Back edge.
+							continue
+						}
+						phiInputPrefs.add(j, a.ID, prefs)
+					}
 					continue
 				}
 				regspec := s.regspec(v)
@@ -3242,15 +3271,62 @@ func (s *regAllocState) computeDesired() {
 					desired.addList(v.Args[0].ID, prefs)
 				}
 			}
-			for _, e := range b.Preds {
+			for j, e := range b.Preds {
 				p := e.b
-				changed = s.desired[p.ID].merge(&desired) || changed
+				predDesired := phiInputPrefs.stateForPred(j, &desired, &edgeDesired)
+				changed = s.desired[p.ID].merge(predDesired) || changed
 			}
 		}
 		if !changed || (!s.loopnest.hasIrreducible && len(s.loopnest.loops) == 0) {
 			break
 		}
 	}
+}
+
+// phiInputPrefSet tracks desired registers propagated from phi outputs to phi
+// inputs, bucketed by predecessor edge index. Each bucket is reused across
+// blocks so repeated calls to resetForBlock preserve the per-predecessor
+// backing arrays.
+type phiInputPrefSet struct {
+	byPred [][]phiInputPref
+}
+
+type phiInputPref struct {
+	argID ID
+	regs  [4]register
+}
+
+// resetForBlock prepares p to hold preferences for n predecessor edges. It
+// keeps the existing per-edge buffers so blocks with similar predecessor counts
+// can reuse their storage.
+func (p *phiInputPrefSet) resetForBlock(n int) {
+	if len(p.byPred) < n {
+		p.byPred = slices.Grow(p.byPred, n-len(p.byPred))
+	}
+	p.byPred = p.byPred[:n]
+	for i := range p.byPred {
+		p.byPred[i] = p.byPred[i][:0]
+	}
+}
+
+// add records that the phi input on predecessor edge predIdx would prefer regs.
+func (p *phiInputPrefSet) add(predIdx int, argID ID, regs [4]register) {
+	p.byPred[predIdx] = append(p.byPred[predIdx], phiInputPref{argID, regs})
+}
+
+// stateForPred returns base if predecessor edge predIdx has no phi-input
+// preferences. Otherwise it copies base into scratch, adds predIdx's
+// preferences, and returns scratch.
+func (p *phiInputPrefSet) stateForPred(predIdx int, base, scratch *desiredState) *desiredState {
+	prefs := p.byPred[predIdx]
+	if len(prefs) == 0 {
+		return base
+	}
+	scratch.copy(base)
+	for _, pi := range prefs {
+		scratch.addList(pi.argID, pi.regs)
+	}
+	return scratch
 }
 
 // updateLive updates a given liveInfo slice with the contents of t
