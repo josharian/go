@@ -1218,10 +1218,16 @@ func (s *regAllocState) regalloc(f *Func) {
 			// 2, Avoid the predecessor that contains the function call, because the predecessor that
 			//    contains the function call usually generates a lot of spills and lose the previous
 			//    allocation state.
+			// We additionally prefer predecessors whose endRegs contain
+			// many of this block's phi inputs in registers. Picking such
+			// a primary predecessor lets the phi-register loop below
+			// keep more phi inputs in registers, reducing fixup copies
+			// on the other edges.
 			// TODO: Improve this part. At least the size of endRegs of the predecessor also has
 			// an impact on the code size and compiler speed. But it is not easy to find a simple
 			// and efficient method that combines multiple factors.
 			idx := -1
+			bestPhiHits := -1
 			for i, p := range b.Preds {
 				// If the predecessor has not been visited yet, skip it because its end state
 				// (redRegs and spillLive) has not been computed yet.
@@ -1229,14 +1235,37 @@ func (s *regAllocState) regalloc(f *Func) {
 				if s.blockOrder[pb.ID] >= s.blockOrder[b.ID] {
 					continue
 				}
+				// Count how many phi inputs from this predecessor are
+				// already in registers at the end of pb. More hits means
+				// fewer fixup copies on the primary edge and a better
+				// anchor for phi register choices.
+				phiHits := 0
+				if nphi > 0 {
+					for _, v := range phis {
+						if !s.values[v.ID].needReg {
+							continue
+						}
+						a := s.orig[v.Args[i].ID]
+						for _, er := range s.endRegs[pb.ID] {
+							if er.v == a {
+								phiHits++
+								break
+							}
+						}
+					}
+				}
 				if idx == -1 {
 					idx = i
+					bestPhiHits = phiHits
 					continue
 				}
 				pSel := b.Preds[idx].b
-				if len(s.spillLive[pb.ID]) < len(s.spillLive[pSel.ID]) {
-					idx = i
-				} else if len(s.spillLive[pb.ID]) == len(s.spillLive[pSel.ID]) {
+				better := false
+				if phiHits != bestPhiHits {
+					better = phiHits > bestPhiHits
+				} else if len(s.spillLive[pb.ID]) != len(s.spillLive[pSel.ID]) {
+					better = len(s.spillLive[pb.ID]) < len(s.spillLive[pSel.ID])
+				} else {
 					// Use a bit of likely information. After critical pass, pb and pSel must
 					// be plain blocks, so check edge pb->pb.Preds instead of edge pb->b.
 					// TODO: improve the prediction of the likely predecessor. The following
@@ -1247,9 +1276,11 @@ func (s *regAllocState) regalloc(f *Func) {
 					// smaller blockOrder is the true branch, and the test results show
 					// that it is better to choose the predecessor with a smaller
 					// blockOrder than no choice.
-					if pb.likelyBranch() && !pSel.likelyBranch() || s.blockOrder[pb.ID] < s.blockOrder[pSel.ID] {
-						idx = i
-					}
+					better = pb.likelyBranch() && !pSel.likelyBranch() || s.blockOrder[pb.ID] < s.blockOrder[pSel.ID]
+				}
+				if better {
+					idx = i
+					bestPhiHits = phiHits
 				}
 			}
 			if idx < 0 {
