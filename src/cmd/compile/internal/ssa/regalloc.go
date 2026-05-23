@@ -527,8 +527,9 @@ func (s *regAllocState) evictReg(mask regMask) (register, bool) {
 	}
 
 	// Pick a value to spill. Spill the value with the
-	// farthest-in-the-future use.
-	// TODO: Prefer registers with already spilled Values?
+	// farthest-in-the-future use. Among values with equal next-use
+	// distance, prefer ones whose next use will not need a new spill:
+	// values with an existing spill, and rematerializeable values.
 	// TODO: Modify preference using affinity graph.
 	// TODO: if a single value is in multiple registers, spill one of them
 	// before spilling a value in just a single register.
@@ -538,16 +539,22 @@ func (s *regAllocState) evictReg(mask regMask) (register, bool) {
 	// https://en.wikipedia.org/wiki/Page_replacement_algorithm#The_theoretically_optimal_page_replacement_algorithm
 	var r register
 	maxuse := int32(-1)
+	bestNoNewSpill := false
 	for t := register(0); t < s.numRegs; t++ {
 		if !mask.hasReg(t) {
 			continue
 		}
 		v := s.regs[t].v
-		if n := s.values[v.ID].uses.dist; n > maxuse {
-			// v's next use is farther in the future than any value
-			// we've seen so far. A new best spill candidate.
+		vi := &s.values[v.ID]
+		n := vi.uses.dist
+		noNewSpill := vi.spill != nil || vi.rematerializeable
+		if n > maxuse || (n == maxuse && noNewSpill && !bestNoNewSpill) {
+			// Either v's next use is farther in the future than any value
+			// we've seen so far, or it ties for farthest but won't need a
+			// new spill if used again. Either way, a new best spill candidate.
 			r = t
 			maxuse = n
+			bestNoNewSpill = noNewSpill
 		}
 	}
 	if maxuse == -1 {

@@ -323,6 +323,86 @@ func numOps(b *Block, op Op) int {
 	return n
 }
 
+func TestEvictRegTieBreak(t *testing.T) {
+	tests := []struct {
+		name               string
+		xDist, yDist       int32
+		ySpilled           bool
+		yRematerializeable bool
+		wantY              bool
+	}{
+		{
+			name:     "existing spill",
+			xDist:    10,
+			yDist:    10,
+			ySpilled: true,
+			wantY:    true,
+		},
+		{
+			name:               "rematerializeable",
+			xDist:              10,
+			yDist:              10,
+			yRematerializeable: true,
+			wantY:              true,
+		},
+		{
+			name:     "farther use",
+			xDist:    11,
+			yDist:    10,
+			ySpilled: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := testConfig(t)
+			f := c.Fun("entry",
+				Bloc("entry",
+					Valu("mem", OpInitMem, types.TypeMem, 0, nil),
+					Valu("ptr", OpArg, c.config.Types.Int64.PtrTo(), 0, c.Temp(c.config.Types.Int64.PtrTo())),
+					Valu("x", OpAMD64MOVQload, c.config.Types.Int64, 0, nil, "ptr", "mem"),
+					Valu("y", OpAMD64MOVQload, c.config.Types.Int64, 8, nil, "ptr", "mem"),
+					Exit("mem"),
+				),
+			)
+
+			var s regAllocState
+			s.init(f.f)
+			defer s.close()
+
+			regs := s.compatRegs(c.config.Types.Int64)
+			xReg := s.pickReg(regs)
+			yReg := s.pickReg(regs.removeReg(xReg))
+			evictable := regMaskAt(xReg).union(regMaskAt(yReg))
+			s.allocatable = evictable
+			s.curBlock = f.blocks["entry"]
+
+			x := f.values["x"]
+			y := f.values["y"]
+			s.values[x.ID].uses = &use{dist: tc.xDist}
+			s.values[y.ID].uses = &use{dist: tc.yDist}
+			if tc.ySpilled {
+				s.values[y.ID].spill = y
+			}
+			s.values[y.ID].rematerializeable = tc.yRematerializeable
+			s.assignReg(xReg, x, x)
+			s.assignReg(yReg, y, y)
+
+			got, ok := s.evictReg(evictable)
+			if !ok {
+				t.Fatal("evictReg failed")
+			}
+			want := xReg
+			if tc.wantY {
+				want = yReg
+			}
+			if got != want {
+				t.Fatalf("evictReg picked %s, want %s", &s.registers[got], &s.registers[want])
+			}
+		})
+	}
+}
+
 func TestRematerializeableRegCompatible(t *testing.T) {
 	c := testConfig(t)
 	f := c.Fun("entry",
