@@ -506,6 +506,26 @@ func (s *regAllocState) allocReg(mask regMask, v *Value) register {
 		return r
 	}
 
+	r, ok := s.evictReg(mask)
+	if !ok {
+		s.f.Fatalf("couldn't find register to spill")
+	}
+	return r
+}
+
+// evictReg picks a register in mask, evicts its current value (if any),
+// and returns the now-free register. It picks the register containing the
+// value whose next use is farthest in the future, and tries to move that
+// value to another free register before kicking it out.
+//
+// The caller is responsible for filtering mask to registers that may be
+// evicted (typically mask.intersect(s.allocatable).minus(s.nospill)).
+// If mask is empty, evictReg returns (noRegister, false).
+func (s *regAllocState) evictReg(mask regMask) (register, bool) {
+	if mask.empty() {
+		return noRegister, false
+	}
+
 	// Pick a value to spill. Spill the value with the
 	// farthest-in-the-future use.
 	// TODO: Prefer registers with already spilled Values?
@@ -531,7 +551,7 @@ func (s *regAllocState) allocReg(mask regMask, v *Value) register {
 		}
 	}
 	if maxuse == -1 {
-		s.f.Fatalf("couldn't find register to spill")
+		return noRegister, false
 	}
 
 	if s.f.Config.ctxt.Arch.Arch == sys.ArchWasm {
@@ -539,7 +559,7 @@ func (s *regAllocState) allocReg(mask regMask, v *Value) register {
 		// So if there is still a free register, the allocation should have picked that one in the first place instead of
 		// trying to kick some other value out. In practice, this case does happen and it breaks the stack optimization.
 		s.freeReg(r)
-		return r
+		return r, true
 	}
 
 	// Try to move it around before kicking out, if there is a free register.
@@ -572,7 +592,7 @@ func (s *regAllocState) allocReg(mask regMask, v *Value) register {
 
 	s.freeReg(r)
 	s.usedSinceBlockStart = s.usedSinceBlockStart.addReg(r)
-	return r
+	return r, true
 }
 
 // makeSpill returns a Value which represents the spilled value of v.
@@ -1746,11 +1766,16 @@ func (s *regAllocState) regalloc(f *Func) {
 				// Possible new registers to copy into.
 				m = s.compatRegs(v.Args[0].Type).minus(s.used)
 				if m.empty() {
-					// No free registers.  In this case we'll just clobber
-					// an input and future uses of that input must use a restore.
-					// TODO(khr): We should really do this like allocReg does it,
-					// spilling the value with the most distant next use.
-					goto ok
+					// No free registers. Evict a value (the one whose next use
+					// is farthest in the future) to make room. If we can't
+					// (e.g. all candidates are pinned by nospill), fall back
+					// to clobbering an input and forcing a future restore.
+					evictMask := s.compatRegs(v.Args[0].Type).intersect(s.allocatable).minus(s.nospill)
+					r, ok := s.evictReg(evictMask)
+					if !ok {
+						goto ok
+					}
+					m = regMaskAt(r)
 				}
 
 				// Try to move an input to the desired output, if allowed.
@@ -1830,11 +1855,16 @@ func (s *regAllocState) regalloc(f *Func) {
 				// Possible new registers to copy into.
 				m := s.compatRegs(v.Args[i].Type).minus(s.used)
 				if m.empty() {
-					// No free registers.  In this case we'll just clobber the
-					// input and future uses of that input must use a restore.
-					// TODO(khr): We should really do this like allocReg does it,
-					// spilling the value with the most distant next use.
-					continue
+					// No free registers. Evict a value (the one whose next use
+					// is farthest in the future) to make room. If we can't
+					// (e.g. all candidates are pinned by nospill), fall back
+					// to clobbering the input and forcing a future restore.
+					evictMask := s.compatRegs(v.Args[i].Type).intersect(s.allocatable).minus(s.nospill)
+					r, ok := s.evictReg(evictMask)
+					if !ok {
+						continue
+					}
+					m = regMaskAt(r)
 				}
 				// Copy input to a different register that won't be clobbered.
 				c := s.allocValToReg(v.Args[i], m, true, v.Pos)
