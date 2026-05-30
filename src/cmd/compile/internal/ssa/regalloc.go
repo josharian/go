@@ -1008,6 +1008,31 @@ func (s *regAllocState) setState(regs []endReg) {
 	}
 }
 
+// phiRegScore reports how many phi ops could use distinct registers from regs
+// if predIdx were selected as the primary predecessor.
+func (s *regAllocState) phiRegScore(phis []*Value, predIdx int, regs []endReg) int {
+	score := 0
+	var used regMask
+	for _, v := range phis {
+		if !s.values[v.ID].needReg {
+			continue
+		}
+		a := s.orig[v.Args[predIdx].ID]
+		var m regMask
+		for _, er := range regs {
+			if er.v == a {
+				m = m.addReg(er.r)
+			}
+		}
+		m = m.minus(used).intersect(s.allocatable)
+		if !m.empty() {
+			used = used.addReg(s.pickReg(m))
+			score++
+		}
+	}
+	return score
+}
+
 // compatRegs returns the set of registers which can store a type t.
 func (s *regAllocState) compatRegs(t *types.Type) regMask {
 	var m regMask
@@ -1211,58 +1236,38 @@ func (s *regAllocState) regalloc(f *Func) {
 			// This is the complicated case. We have more than one predecessor,
 			// which means we may have Phi ops.
 
-			// Start with the final register state of the predecessor with least spill values.
+			// Start with the final register state of a predecessor chosen to
+			// provide a good starting point for the merge block.
 			// This is based on the following points:
-			// 1, The less spill value indicates that the register pressure of this path is smaller,
-			//    so the values of this block are more likely to be allocated to registers.
-			// 2, Avoid the predecessor that contains the function call, because the predecessor that
-			//    contains the function call usually generates a lot of spills and lose the previous
-			//    allocation state.
-			// We additionally prefer predecessors whose endRegs contain
-			// many of this block's phi inputs in registers. Picking such
-			// a primary predecessor lets the phi-register loop below
-			// keep more phi inputs in registers, reducing fixup copies
-			// on the other edges.
+			// 1. More usable phi input registers let the phi-register loop below
+			//    keep more phis in registers.
+			// 2. Fewer spill values indicate that the register pressure of this path
+			//    is smaller, so the values of this block are more likely to be
+			//    allocated to registers.
+			// 3. A predecessor without a function call, because calls usually
+			//    generate a lot of spills and lose the previous allocation state.
 			// TODO: Improve this part. At least the size of endRegs of the predecessor also has
 			// an impact on the code size and compiler speed. But it is not easy to find a simple
 			// and efficient method that combines multiple factors.
 			idx := -1
-			bestPhiHits := -1
+			bestPhiRegScore := -1
 			for i, p := range b.Preds {
 				// If the predecessor has not been visited yet, skip it because its end state
-				// (redRegs and spillLive) has not been computed yet.
+				// (endRegs and spillLive) has not been computed yet.
 				pb := p.b
 				if s.blockOrder[pb.ID] >= s.blockOrder[b.ID] {
 					continue
 				}
-				// Count how many phi inputs from this predecessor are
-				// already in registers at the end of pb. More hits means
-				// fewer fixup copies on the primary edge and a better
-				// anchor for phi register choices.
-				phiHits := 0
-				if nphi > 0 {
-					for _, v := range phis {
-						if !s.values[v.ID].needReg {
-							continue
-						}
-						a := s.orig[v.Args[i].ID]
-						for _, er := range s.endRegs[pb.ID] {
-							if er.v == a {
-								phiHits++
-								break
-							}
-						}
-					}
-				}
+				phiRegScore := s.phiRegScore(phis, i, s.endRegs[pb.ID])
 				if idx == -1 {
 					idx = i
-					bestPhiHits = phiHits
+					bestPhiRegScore = phiRegScore
 					continue
 				}
 				pSel := b.Preds[idx].b
 				better := false
-				if phiHits != bestPhiHits {
-					better = phiHits > bestPhiHits
+				if phiRegScore != bestPhiRegScore {
+					better = phiRegScore > bestPhiRegScore
 				} else if len(s.spillLive[pb.ID]) != len(s.spillLive[pSel.ID]) {
 					better = len(s.spillLive[pb.ID]) < len(s.spillLive[pSel.ID])
 				} else {
@@ -1280,7 +1285,7 @@ func (s *regAllocState) regalloc(f *Func) {
 				}
 				if better {
 					idx = i
-					bestPhiHits = phiHits
+					bestPhiRegScore = phiRegScore
 				}
 			}
 			if idx < 0 {
