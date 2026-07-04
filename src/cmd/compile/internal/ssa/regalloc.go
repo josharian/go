@@ -1432,9 +1432,13 @@ func (s *regAllocState) regalloc(f *Func) {
 		// desired registers computed during liveness analysis.
 		// Note that we do this phase after startRegs is set above, so that
 		// we get the right behavior for a block which branches to itself.
+		// Note: no need to prioritize the likely successor here. Critical
+		// edges were removed before regalloc, so the successors of a
+		// block with more than one successor are all single-predecessor
+		// blocks, which have no startRegs and no phis, and contribute
+		// nothing below. Only sole successors contribute.
 		for _, e := range b.Succs {
 			succ := e.b
-			// TODO: prioritize likely successor?
 			for _, x := range s.startRegs[succ.ID] {
 				desired.add(x.v.ID, x.r)
 			}
