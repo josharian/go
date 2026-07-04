@@ -506,28 +506,60 @@ func (s *regAllocState) allocReg(mask regMask, v *Value) register {
 		return r
 	}
 
-	// Pick a value to spill. Spill the value with the
-	// farthest-in-the-future use.
-	// TODO: Prefer registers with already spilled Values?
+	// Pick a value to evict.
 	// TODO: Modify preference using affinity graph.
-	// TODO: if a single value is in multiple registers, spill one of them
-	// before spilling a value in just a single register.
 
-	// Find a register to spill. We spill the register containing the value
-	// whose next use is as far in the future as possible.
+	// Evicting a value has a cost, paid at its next use (if any):
+	//  - a value that is also in another register is free to evict;
+	//    the other register still holds it.
+	//  - a rematerializable value costs one instruction to recompute.
+	//  - a value that has already been spilled costs a load to restore.
+	//  - any other value costs a spill (store) plus a load.
+	// If any value is free to evict, evict the free one with the
+	// farthest-in-the-future use. Otherwise, evict the value with the
+	// farthest-in-the-future use, breaking distance ties in favor of
+	// cheaper evictions.
 	// https://en.wikipedia.org/wiki/Page_replacement_algorithm#The_theoretically_optimal_page_replacement_algorithm
+	const (
+		costFree    = iota // in multiple registers
+		costRemat          // rematerializable
+		costRestore        // already spilled, needs only a restore
+		costSpill          // needs a spill and a restore
+	)
+	evictionCost := func(vi *valState) int {
+		switch {
+		case countRegs(vi.regs) > 1:
+			return costFree
+		case vi.rematerializeable:
+			return costRemat
+		case vi.spill != nil:
+			return costRestore
+		}
+		return costSpill
+	}
 	var r register
 	maxuse := int32(-1)
+	bestcost := costSpill + 1
 	for t := register(0); t < s.numRegs; t++ {
 		if !mask.hasReg(t) {
 			continue
 		}
-		v := s.regs[t].v
-		if n := s.values[v.ID].uses.dist; n > maxuse {
-			// v's next use is farther in the future than any value
-			// we've seen so far. A new best spill candidate.
+		vi := &s.values[s.regs[t].v.ID]
+		n := vi.uses.dist
+		cost := evictionCost(vi)
+		var better bool
+		switch {
+		case (cost == costFree) != (bestcost == costFree):
+			better = cost == costFree
+		case n != maxuse:
+			better = n > maxuse
+		default:
+			better = cost < bestcost
+		}
+		if better {
 			r = t
 			maxuse = n
+			bestcost = cost
 		}
 	}
 	if maxuse == -1 {
