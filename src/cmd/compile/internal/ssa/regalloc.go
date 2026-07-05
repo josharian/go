@@ -1411,6 +1411,22 @@ func (s *regAllocState) regalloc(f *Func) {
 				}
 			}
 
+			// If this is the header of a loop that always makes a call,
+			// every register is clobbered on every iteration, so the back
+			// edge must reload every value in startRegs on every iteration.
+			// For a value whose next use is beyond the call, that reload
+			// is wasted: the value is clobbered again before it is ever
+			// read. Drop such values from the start state; they will be
+			// loaded at their next use instead. Values used soon (before
+			// the call, e.g. by the loop's condition) are kept.
+			// A next use at least unlikelyDistance away implies there is
+			// a call before that use, because computeLive adds
+			// unlikelyDistance to the distance for each intervening call.
+			dropFar := false
+			if l := s.loopnest.b2l[b.ID]; l != nil && l.header == b && l.containsUnavoidableCall {
+				dropFar = true
+			}
+
 			// Save the starting state for use by merge edges.
 			// We append to a stack allocated variable that we'll
 			// later copy into s.startRegs in one fell swoop, to save
@@ -1424,6 +1440,10 @@ func (s *regAllocState) regalloc(f *Func) {
 				if phiUsed.hasReg(r) {
 					// Skip registers that phis used, we'll handle those
 					// specially during merge edge processing.
+					continue
+				}
+				if dropFar && s.values[v.ID].uses.dist >= unlikelyDistance {
+					s.freeReg(r)
 					continue
 				}
 				regList = append(regList, startReg{r, v, s.regs[r].c, s.values[v.ID].uses.pos})
