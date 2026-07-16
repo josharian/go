@@ -7161,9 +7161,10 @@ func genssa(f *ssa.Func, pp *objw.Progs) {
 				if v.Op == ssa.OpLoadReg {
 					kind = obj.SpillLoad
 				}
+				reason := f.SpillReasons[v.ID]
 				for p := x; p != s.pp.Next; p = p.Link {
 					if p.As != obj.APCDATA && p.As != obj.AFUNCDATA {
-						p.SetSpillMark(kind, v.Type.Size())
+						p.SetSpillMark(kind, v.Type.Size(), reason)
 					}
 				}
 			}

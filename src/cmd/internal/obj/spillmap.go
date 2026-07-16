@@ -15,7 +15,7 @@ package obj
 // The file begins with a "# pkg <pkgpath>" line. Each subsequent
 // line describes one spill site, tab-separated:
 //
-//	funcsym  abi  pcoff  kind  width  opcode  slotoff  file:line
+//	funcsym  abi  pcoff  kind  reason  width  opcode  slotoff  file:line
 //
 // pcoff is the function-relative byte offset of the instruction.
 // The absolute PC in a linked binary is the function symbol's
@@ -31,25 +31,42 @@ import (
 	"sync"
 )
 
-// Spill mark kinds, stored in the low bits of Prog.SpillMark.
+// Spill mark kinds, stored in bits 0-1 of Prog.SpillMark.
 const (
 	SpillNone  = 0
 	SpillStore = 1 // register -> stack slot (OpStoreReg)
 	SpillLoad  = 2 // stack slot -> register (OpLoadReg)
 )
 
+// Spill reasons, stored in bits 5-7 of Prog.SpillMark.
+// Set by the register allocator; see regalloc.go.
+const (
+	SpillReasonUnknown  = 0
+	SpillReasonCall     = 1 // reload; a call intervened since the value was last in a register
+	SpillReasonPressure = 2 // reload; the value was evicted by register pressure
+	SpillReasonShuffle  = 3 // load or store inserted by merge-edge shuffling
+	SpillReasonArg      = 4 // reload of a stack-passed argument
+	SpillReasonDef      = 5 // spill store at value definition
+)
+
+var spillReasonNames = [8]string{
+	"unknown", "call", "pressure", "shuffle", "arg", "def", "?6", "?7",
+}
+
 // SetSpillMark marks p as a spill store or reload of the given
-// width in bytes.
-func (p *Prog) SetSpillMark(kind uint8, width int64) {
+// width in bytes, created by the register allocator for the given
+// reason (a SpillReason constant).
+func (p *Prog) SetSpillMark(kind uint8, width int64, reason uint8) {
 	log2 := uint8(0)
 	for w := int64(1); w < width; w <<= 1 {
 		log2++
 	}
-	p.SpillMark = kind | log2<<2
+	p.SpillMark = kind | log2<<2 | reason<<5
 }
 
-func (p *Prog) spillKind() uint8  { return p.SpillMark & 3 }
-func (p *Prog) spillWidth() int64 { return 1 << (p.SpillMark >> 2) }
+func (p *Prog) spillKind() uint8    { return p.SpillMark & 3 }
+func (p *Prog) spillWidth() int64   { return 1 << (p.SpillMark >> 2 & 7) }
+func (p *Prog) spillReason() string { return spillReasonNames[p.SpillMark>>5] }
 
 var spillDir = sync.OnceValue(func() string { return os.Getenv("GOSPILLDIR") })
 
@@ -72,8 +89,8 @@ func (ctxt *Link) logSpills(s *LSym) {
 			slotoff = p.From.Offset
 		}
 		pos := ctxt.PosTable.Pos(p.Pos)
-		buf = fmt.Appendf(buf, "%s\t%d\t%d\t%s\t%d\t%s\t%d\t%s:%d\n",
-			s.Name, s.ABI(), p.Pc, kind, p.spillWidth(), p.As, slotoff, pos.Filename(), pos.Line())
+		buf = fmt.Appendf(buf, "%s\t%d\t%d\t%s\t%s\t%d\t%s\t%d\t%s:%d\n",
+			s.Name, s.ABI(), p.Pc, kind, p.spillReason(), p.spillWidth(), p.As, slotoff, pos.Filename(), pos.Line())
 	}
 	if buf == nil {
 		return

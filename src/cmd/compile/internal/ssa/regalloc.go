@@ -117,6 +117,7 @@ import (
 	"cmd/compile/internal/base"
 	"cmd/compile/internal/ir"
 	"cmd/compile/internal/types"
+	"cmd/internal/obj"
 	"cmd/internal/src"
 	"cmd/internal/sys"
 	"cmp"
@@ -289,6 +290,7 @@ type valState struct {
 	spill             *Value  // spilled copy of the Value (if any)
 	restoreMin        int32   // minimum of all restores' blocks' sdom.entry
 	restoreMax        int32   // maximum of all restores' blocks' sdom.exit
+	droppedCall       int32   // value of s.curCall when the value last left all registers
 	needReg           bool    // cached value of !v.Type.IsMemory() && !v.Type.IsVoid() && !.v.Type.IsFlags()
 	rematerializeable bool    // cached value of v.rematerializeable()
 }
@@ -394,6 +396,30 @@ type regAllocState struct {
 	// Index of the instruction we're currently working on.
 	// Index is expressed in terms of the pre-regalloc b.Values list.
 	curIdx int
+
+	// Number of call instructions processed so far. Compared against
+	// valState.droppedCall to attribute reloads to call clobbering
+	// vs. register pressure for spill maps (Func.SpillReasons).
+	curCall int32
+}
+
+// setSpillReason records why the register allocator created the
+// OpLoadReg/OpStoreReg (or rematerialized) value c.
+func (s *regAllocState) setSpillReason(c *Value, reason uint8) {
+	s.f.SpillReasons[c.ID] = reason
+}
+
+// reloadReason returns the reason a load of v is needed here:
+// a stack-passed argument, a call since v last occupied a register,
+// or eviction by register pressure.
+func (s *regAllocState) reloadReason(v *Value, spill *Value) uint8 {
+	switch {
+	case spill.Op == OpArg:
+		return obj.SpillReasonArg
+	case s.curCall > s.values[v.ID].droppedCall:
+		return obj.SpillReasonCall
+	}
+	return obj.SpillReasonPressure
 }
 
 type endReg struct {
@@ -424,7 +450,11 @@ func (s *regAllocState) freeReg(r register) {
 		fmt.Printf("freeReg %s (dump %s/%s)\n", &s.registers[r], v, s.regs[r].c)
 	}
 	s.regs[r] = regState{}
-	s.values[v.ID].regs = s.values[v.ID].regs.removeReg(r)
+	vi := &s.values[v.ID]
+	vi.regs = vi.regs.removeReg(r)
+	if vi.regs.empty() {
+		vi.droppedCall = s.curCall
+	}
 	s.used = s.used.removeReg(r)
 }
 
@@ -588,6 +618,7 @@ func (s *regAllocState) makeSpill(v *Value, b *Block) *Value {
 	// Make a spill for v. We don't know where we want
 	// to put it yet, so we leave it blockless for now.
 	spill := s.f.newValueNoBlock(OpStoreReg, v.Type, v.Pos)
+	s.setSpillReason(spill, obj.SpillReasonDef)
 	// We also don't know what the spill's arg will be.
 	// Leave it argless for now.
 	s.setOrig(spill, v)
@@ -697,6 +728,7 @@ func (s *regAllocState) allocValToReg(v *Value, mask regMask, nospill bool, pos 
 			s.f.Warnl(vi.spill.Pos, "load spill for %v from %v", v, spill)
 		}
 		c = s.curBlock.NewValue1(pos, OpLoadReg, v.Type, spill)
+		s.setSpillReason(c, s.reloadReason(v, spill))
 		sourceMask := s.compatRegs(v.Type)
 		if !sourceMask.hasReg(r) && !onWasmStack {
 			// Assign a temporary register that can be copied to the desired destination;
@@ -746,6 +778,7 @@ func (v *Value) needRegister() bool {
 func (s *regAllocState) init(f *Func) {
 	s.f = f
 	s.f.RegAlloc = s.f.Cache.locs[:0]
+	s.f.SpillReasons = make(map[ID]uint8)
 	s.registers = f.Config.registers
 	if nr := len(s.registers); nr == 0 || nr > int(noRegister) || nr > int(unsafe.Sizeof(regMask{})*8) {
 		s.f.Fatalf("bad number of registers: %d", nr)
@@ -1604,6 +1637,9 @@ func (s *regAllocState) regalloc(f *Func) {
 					s.clobberRegs(regspec.clobbers)
 				}
 				s.freeRegs(regspec.clobbers)
+				if v.Op.IsCall() {
+					s.curCall++
+				}
 				b.Values = append(b.Values, v)
 				s.advanceUses(v)
 				continue
@@ -1895,6 +1931,9 @@ func (s *regAllocState) regalloc(f *Func) {
 				s.clobberRegs(regspec.clobbers.minus(s.tmpused).minus(s.nospill))
 			}
 			s.freeRegs(regspec.clobbers)
+			if v.Op.IsCall() {
+				s.curCall++
+			}
 			s.tmpused = s.tmpused.union(regspec.clobbers)
 
 			// Pick registers for outputs.
@@ -2742,6 +2781,7 @@ func (e *edgeState) processDest(loc Location, vid ID, splice **Value, pos src.XP
 			// size of x (which might be wider due to our dropping
 			// of narrowing conversions).
 			x = e.p.NewValue1(pos, OpStoreReg, loc.(LocalSlot).Type, x)
+			e.s.setSpillReason(x, obj.SpillReasonShuffle)
 		}
 	} else {
 		// Emit move from src to dst.
@@ -2751,17 +2791,21 @@ func (e *edgeState) processDest(loc Location, vid ID, splice **Value, pos src.XP
 				x = e.p.NewValue1(pos, OpCopy, c.Type, c)
 			} else {
 				x = e.p.NewValue1(pos, OpStoreReg, loc.(LocalSlot).Type, c)
+				e.s.setSpillReason(x, obj.SpillReasonShuffle)
 			}
 		} else {
 			if dstReg {
 				x = e.p.NewValue1(pos, OpLoadReg, c.Type, c)
+				e.s.setSpillReason(x, obj.SpillReasonShuffle)
 			} else {
 				// mem->mem. Use temp register.
 				r := e.findRegFor(c.Type)
 				e.erase(r)
 				t := e.p.NewValue1(pos, OpLoadReg, c.Type, c)
+				e.s.setSpillReason(t, obj.SpillReasonShuffle)
 				e.set(r, vid, t, false, pos)
 				x = e.p.NewValue1(pos, OpStoreReg, loc.(LocalSlot).Type, t)
+				e.s.setSpillReason(x, obj.SpillReasonShuffle)
 			}
 		}
 	}
@@ -2891,6 +2935,7 @@ func (e *edgeState) findRegFor(typ *types.Type) Location {
 			if r, ok := e.s.f.getHome(c.ID).(*Register); ok && m.hasReg(register(r.num)) {
 				if !c.rematerializeable() {
 					x := e.p.NewValue1(c.Pos, OpStoreReg, c.Type, c)
+					e.s.setSpillReason(x, obj.SpillReasonShuffle)
 					// Allocate a temp location to spill a register to.
 					t := LocalSlot{N: e.s.f.NewLocal(c.Pos, c.Type), Type: c.Type}
 					// TODO: reuse these slots. They'll need to be erased first.

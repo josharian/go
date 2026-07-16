@@ -31,6 +31,7 @@ type site struct {
 	abi     string
 	off     int64
 	kind    string // "store" or "load"
+	reason  string // "call", "pressure", "shuffle", "arg", "def", "unknown"
 	width   int64
 	op      string
 	slotOff int64
@@ -101,13 +102,13 @@ func readMaps(dir string) []*site {
 				continue
 			}
 			fields := strings.Split(line, "\t")
-			if len(fields) != 8 {
+			if len(fields) != 9 {
 				log.Fatalf("%s: malformed line %q", f, line)
 			}
-			s := &site{fn: fields[0], abi: fields[1], kind: fields[3], op: fields[5], pos: fields[7]}
+			s := &site{fn: fields[0], abi: fields[1], kind: fields[3], reason: fields[4], op: fields[6], pos: fields[8]}
 			s.off = atoi(fields[2])
-			s.width = atoi(fields[4])
-			s.slotOff = atoi(fields[6])
+			s.width = atoi(fields[5])
+			s.slotOff = atoi(fields[7])
 			key := s.fn + "\x00" + fields[1] + "\x00" + fields[2]
 			if seen[key] {
 				continue
@@ -290,16 +291,34 @@ func dynamicReport(sites []*site, counts map[uint64]uint64, top int) {
 		fmt.Printf("WARNING: %d counted PCs (total %d) not in spill map\n", unmatched, unmatchedTotal)
 	}
 
+	byReason := make(map[string]uint64)
+	reasonSites := make(map[string]int)
+	for _, s := range sites {
+		key := s.kind + "/" + s.reason
+		byReason[key] += s.count
+		reasonSites[key]++
+	}
+	keys := make([]string, 0, len(byReason))
+	for k := range byReason {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return byReason[keys[i]] > byReason[keys[j]] })
+	fmt.Printf("\n=== dynamic: executed spills by kind/reason ===\n")
+	fmt.Printf("%14s %8s  %s\n", "execs", "sites", "kind/reason")
+	for _, k := range keys {
+		fmt.Printf("%14d %8d  %s\n", byReason[k], reasonSites[k], k)
+	}
+
 	byCount := make([]*site, len(sites))
 	copy(byCount, sites)
 	sort.Slice(byCount, func(i, j int) bool { return byCount[i].count > byCount[j].count })
 	fmt.Printf("\n=== dynamic: top %d spill sites by execution count ===\n", top)
-	fmt.Printf("%14s %6s %6s %6s  %s\n", "execs", "kind", "width", "off", "function  pos")
+	fmt.Printf("%14s %6s %9s %6s %6s  %s\n", "execs", "kind", "reason", "width", "off", "function  pos")
 	for i, s := range byCount {
 		if i >= top || s.count == 0 {
 			break
 		}
-		fmt.Printf("%14d %6s %6d %6d  %s  %s\n", s.count, s.kind, s.width, s.off, s.fn, s.pos)
+		fmt.Printf("%14d %6s %9s %6d %6d  %s  %s\n", s.count, s.kind, s.reason, s.width, s.off, s.fn, s.pos)
 	}
 
 	m := aggregate(sites)
@@ -315,5 +334,50 @@ func dynamicReport(sites []*site, counts map[uint64]uint64, top int) {
 			break
 		}
 		fmt.Printf("%14d %8d  %s\n", a.count, a.sites, a.fn)
+	}
+
+	slotImbalance(sites, top)
+}
+
+// slotImbalance reports spill slots whose stores execute far more often
+// than their loads: stores of values that are rarely reloaded, i.e.
+// candidates for better spill placement.
+func slotImbalance(sites []*site, top int) {
+	type slotAgg struct {
+		fn      string
+		slotOff int64
+		stores  uint64
+		loads   uint64
+	}
+	m := make(map[string]*slotAgg)
+	for _, s := range sites {
+		key := s.fn + "\x00" + strconv.FormatInt(s.slotOff, 10)
+		a := m[key]
+		if a == nil {
+			a = &slotAgg{fn: s.fn, slotOff: s.slotOff}
+			m[key] = a
+		}
+		if s.kind == "store" {
+			a.stores += s.count
+		} else {
+			a.loads += s.count
+		}
+	}
+	slots := make([]*slotAgg, 0, len(m))
+	for _, a := range m {
+		if a.stores > 2*a.loads {
+			slots = append(slots, a)
+		}
+	}
+	sort.Slice(slots, func(i, j int) bool {
+		return slots[i].stores-2*slots[i].loads > slots[j].stores-2*slots[j].loads
+	})
+	fmt.Printf("\n=== dynamic: top %d slots with stores >> loads (wasted spill stores) ===\n", top)
+	fmt.Printf("%14s %14s %8s  %s\n", "stores", "loads", "slotoff", "function")
+	for i, a := range slots {
+		if i >= top {
+			break
+		}
+		fmt.Printf("%14d %14d %8d  %s\n", a.stores, a.loads, a.slotOff, a.fn)
 	}
 }

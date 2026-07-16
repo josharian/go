@@ -7,11 +7,17 @@ execution counts. Two independent halves; a join tool connects them.
 
 `ssagen.genssa` marks each instruction lowered from a post-regalloc
 `OpStoreReg`/`OpLoadReg` (includes regalloc's merge-edge shuffle) via
-`obj.Prog.SpillMark`. With env `GOSPILLDIR=<dir>` set, each package
-compilation writes `<dir>/<pkg>.spill` after assembly:
+`obj.Prog.SpillMark`. Regalloc records why it created each spill op
+(`Func.SpillReasons`): reload after call clobber, pressure eviction,
+merge-edge shuffle, stack-arg reload, or spill-at-def store. With env
+`GOSPILLDIR=<dir>` set, each package compilation writes
+`<dir>/<pkg>.spill` after assembly:
 
 	# pkg <pkgpath>
-	funcsym \t abi \t pcoff \t store|load \t width \t opcode \t slotoff \t file:line
+	funcsym \t abi \t pcoff \t store|load \t reason \t width \t opcode \t slotoff \t file:line
+
+reason ∈ call|pressure|shuffle|arg|def|unknown (unknown should be 0
+sites; nonzero means a regalloc creation path escaped tagging).
 
 pcoff is function-relative; absolute PC = nm address + pcoff (non-PIE
 binaries; amd64 linker doesn't reorder within functions). Marking is
@@ -58,6 +64,32 @@ Re-run edric-setup.sh after any compiler change (map must match the installed bi
   init-time tables vs hot loops). Use dynamic for targeting, static for
   breadth. Counts sum over all compile processes incl. their runtime/GC.
 - Baseline dataset (go build -a std, this tree @ instrumentation commit):
-  ~26.8B spill execs (11.6B store / 15.2B load); top: ssa.applyRewrite
+  ~27B spill execs (11.6B store / 15.4B load); top: ssa.applyRewrite
   2.0B, runtime.mallocgc 914M, obj.funcpctab 775M, x86 doasm 733M,
-  regalloc itself 495M. Report: edric:~/spillrun/report.txt.
+  regalloc itself 495M. Reports: edric:~/spillrun/report.v[234].txt.
+
+## Findings so far (see git log for the changes)
+
+- By reason (baseline v2): store/def 11.5B, load/shuffle 9.2B,
+  load/call 5.7B, load/pressure 0.3B. Pure pressure is ~1% — the
+  problem is call clobbering (Go ABI has no callee-saved registers)
+  and the shuffle loads that restore loop state after calls.
+- startRegs pruning at headers of unavoidable-call loops (v3):
+  -1.5B shuffle loads, -0.5B total (-1.8%). Committed.
+- Same pruning gated on "loop contains ANY call" (v4): +2.5B total
+  (load/pressure exploded to 4.1B) — rare-call loops (append-style)
+  lose their cross-iteration register residency. Rejected; the gate
+  must require a call on every iteration.
+- applyRewrite's remaining hot shuffle loads feed a MID-LOOP merge
+  (fast path `v.Uses==0 → continue` merges with the call-heavy slow
+  path). Pruning mid-loop merges just moves the loads to the next
+  edge (the fast path re-establishes residency); the optimal choice
+  is path-frequency-dependent. Would need profile info or per-path
+  allocation.
+- Loop-carried bool phis (change/deadChange in applyRewrite) ping-pong
+  via their slots: store-at-def in header + load on backedge, every
+  iteration. Same call-clobber tax; candidate: pack such flags or
+  recognize monotonic bools at the source level.
+- The structural fix for the load/call + store/def bulk is
+  callee-saved registers in ABIInternal — an ABI project, not a
+  regalloc tweak.

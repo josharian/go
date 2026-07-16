@@ -53,6 +53,12 @@ type Func struct {
 	// when register allocation is done, maps value ids to locations
 	RegAlloc []Location
 
+	// SpillReasons records why the register allocator created each
+	// OpLoadReg/OpStoreReg value, keyed by value ID, using the
+	// cmd/internal/obj.SpillReason* constants. Consumed by genssa
+	// for GOSPILLDIR spill maps.
+	SpillReasons map[ID]uint8
+
 	// temporary registers allocated to rare instructions
 	tempRegs map[ID]*Register
 
