@@ -1412,6 +1412,44 @@ func (s *regAllocState) regalloc(f *Func) {
 				}
 			}
 
+			// If this is the header of a loop with a call on every
+			// iteration, values in registers here are of limited use:
+			// the call will clobber them before the next iteration.
+			// Every backedge must reload them, and for values not used
+			// before the first call, that load is wasted. Free them
+			// now, so they don't make it into startRegs and uses
+			// reload them lazily instead. Keep values that this block
+			// itself uses before any call in it; for those the
+			// startRegs load costs the same as the lazy reload.
+			//
+			// This must not fire for loops whose calls are avoidable
+			// (e.g. append loops, where growslice is rare): there the
+			// common path keeps values in registers across iterations
+			// for free, and pruning would force a reload per use per
+			// iteration. Measured on the compiler compiling std, the
+			// unavoidable-call gate removes ~1.5e9 shuffle loads of
+			// which ~0.5e9 disappear outright (-1.8% of all dynamic
+			// spill loads+stores); gating merely on the presence of a
+			// call regresses total spill traffic by ~10% instead.
+			if loop := s.loopnest.b2l[b.ID]; loop != nil && loop.header == b && loop.containsUnavoidableCall {
+				firstCall := int32(math.MaxInt32)
+				if len(s.nextCall) > 0 {
+					firstCall = s.nextCall[0]
+				}
+				for r := register(0); r < s.numRegs; r++ {
+					v := s.regs[r].v
+					if v == nil || phiUsed.hasReg(r) || !s.allocatable.hasReg(r) || opcodeTable[v.Op].fixedReg {
+						continue
+					}
+					if u := s.values[v.ID].uses; u != nil && u.dist <= int32(len(b.Values)) && u.dist < firstCall {
+						// Used by this block (or its control) before any
+						// call in it.
+						continue
+					}
+					s.freeReg(r)
+				}
+			}
+
 			// Save the starting state for use by merge edges.
 			// We append to a stack allocated variable that we'll
 			// later copy into s.startRegs in one fell swoop, to save
