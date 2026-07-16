@@ -7151,6 +7151,23 @@ func genssa(f *ssa.Func, pp *objw.Progs) {
 				Arch.SSAGenValue(&s, v)
 			}
 
+			if v.Op == ssa.OpStoreReg || v.Op == ssa.OpLoadReg {
+				// Mark the emitted instructions as spill sites for
+				// GOSPILLDIR spill maps (see cmd/internal/obj/spillmap.go).
+				// On amd64 each of these ops emits exactly one load or
+				// store instruction; PCDATA emitted for liveness is
+				// excluded.
+				kind := uint8(obj.SpillStore)
+				if v.Op == ssa.OpLoadReg {
+					kind = obj.SpillLoad
+				}
+				for p := x; p != s.pp.Next; p = p.Link {
+					if p.As != obj.APCDATA && p.As != obj.AFUNCDATA {
+						p.SetSpillMark(kind, v.Type.Size())
+					}
+				}
+			}
+
 			if idx, ok := argLiveValueMap[v.ID]; ok && idx != argLiveIdx {
 				argLiveIdx = idx
 				p := s.pp.Prog(obj.APCDATA)

@@ -323,6 +323,8 @@ type Prog struct {
 	Ft       uint8     // for x86 back end: type index of Prog.From
 	Tt       uint8     // for x86 back end: type index of Prog.To
 	Isize    uint8     // for x86 back end: size of the instruction in bytes
+
+	SpillMark uint8 // register spill/reload instrumentation mark; see spillmap.go
 }
 
 // AddrPos indicates whether the operand is the source or the destination.
@@ -1214,6 +1216,10 @@ type Link struct {
 	// pkgIdx maps package path to index. The index is used for
 	// symbol reference in the object file.
 	pkgIdx map[string]int32
+
+	// accumulated spill-site map for this package (GOSPILLDIR); see spillmap.go
+	spillMapMu  sync.Mutex
+	spillMapBuf []byte
 
 	defs         []*LSym // list of defined symbols in the current package
 	hashed64defs []*LSym // list of defined short (64-bit or less) hashed (content-addressable) symbols
