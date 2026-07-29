@@ -37,6 +37,26 @@ func Index(s, substr string) int {
 	case n <= bytealg.MaxLen && len(s) <= bytealg.MaxBruteForce:
 		// Use brute force when s and substr both are small
 		return bytealg.IndexString(s, substr)
+	case bytealg.IndexSIMDEnabled && n >= bytealg.IndexSIMDMinSep && len(s)-n >= bytealg.IndexSIMDMinLen:
+		// Filter candidate offsets with SIMD comparisons against a few
+		// bytes of substr. This is far faster than scanning for substr[0]
+		// alone, but it degrades if those bytes are not selective, in
+		// which case fall back to Rabin-Karp for the remainder.
+		i, resume := bytealg.IndexSIMD(s, substr)
+		if i != -2 {
+			return i
+		}
+		// IndexSIMD guarantees resume <= len(s)-n, so s[resume:] is still
+		// long enough to contain substr.
+		if n <= bytealg.MaxLen {
+			i = bytealg.IndexString(s[resume:], substr)
+		} else {
+			i = bytealg.IndexRabinKarp(s[resume:], substr)
+		}
+		if i < 0 {
+			return -1
+		}
+		return resume + i
 	}
 	c0 := substr[0]
 	c1 := substr[1]

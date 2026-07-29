@@ -1329,11 +1329,30 @@ func Index(s, sep []byte) int {
 		return -1
 	case n > len(s):
 		return -1
-	case n <= bytealg.MaxLen:
-		// Use brute force when s and sep both are small
-		if len(s) <= bytealg.MaxBruteForce {
-			return bytealg.Index(s, sep)
+	case n <= bytealg.MaxLen && len(s) <= bytealg.MaxBruteForce:
+		// Use brute force when s and sep both are small.
+		return bytealg.Index(s, sep)
+	case bytealg.IndexSIMDEnabled && n >= bytealg.IndexSIMDMinSep && len(s)-n >= bytealg.IndexSIMDMinLen:
+		// Filter candidate offsets with SIMD comparisons against a few bytes
+		// of sep. This is much faster than scanning for sep[0] alone, but it
+		// degrades when those bytes are not selective, in which case fall
+		// back to Rabin-Karp for the rest of s.
+		i, resume := bytealg.IndexSIMD(s, sep)
+		if i != -2 {
+			return i
 		}
+		// IndexSIMD guarantees resume <= len(s)-n, so s[resume:] is still
+		// long enough to contain sep.
+		if n <= bytealg.MaxLen {
+			i = bytealg.Index(s[resume:], sep)
+		} else {
+			i = bytealg.IndexRabinKarp(s[resume:], sep)
+		}
+		if i < 0 {
+			return -1
+		}
+		return resume + i
+	case n <= bytealg.MaxLen:
 		c0 := sep[0]
 		c1 := sep[1]
 		i := 0
