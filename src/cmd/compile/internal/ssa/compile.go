@@ -527,7 +527,6 @@ var passes = [...]pass{
 	{name: "lower", fn: lower, required: true},
 	{name: "addressing modes", fn: addressingModes, required: false},
 	{name: "late lower", fn: lateLower, required: true},
-	{name: "pair", fn: pair},
 	{name: "loop invariant", fn: licm}, // before lowered cse, so hoisted values can be deduplicated with values outside their loop
 	{name: "lowered deadcode for cse", fn: deadcode}, // deadcode immediately before CSE avoids CSE making dead values live again
 	{name: "lowered cse", fn: cse},
@@ -535,6 +534,7 @@ var passes = [...]pass{
 	{name: "tighten tuple selectors", fn: tightenTupleSelectors, required: true},
 	{name: "lowered deadcode", fn: deadcode, required: true},
 	{name: "checkLower", fn: checkLower, required: true},
+	{name: "pair", fn: pair}, // after lowered cse and deadcode, which clean up the patterns pair matches
 	{name: "late phielim and copyelim", fn: copyelim},
 	{name: "tighten", fn: tighten, required: true}, // move values closer to their uses
 	// TODO: fix 80102 and re-enable.
