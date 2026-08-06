@@ -344,6 +344,13 @@ commas. For example:
 `
 	}
 
+	if phase == "reorder" {
+		if flag != "seq" {
+			return fmt.Sprintf("ssa/reorder supports only the seq flag, not %s", flag)
+		}
+		return reorderPasses(valString)
+	}
+
 	if phase == "check" {
 		switch flag {
 		case "on":
@@ -486,7 +493,7 @@ commas. For example:
 }
 
 // list of passes for the compiler
-var passes = [...]pass{
+var passes = []pass{
 	{name: "number lines", fn: numberLines, required: true},
 	{name: "early phielim and copyelim", fn: copyelim},
 	{name: "early deadcode", fn: deadcode}, // remove generated dead code to avoid doing pointless work during opt
@@ -644,6 +651,44 @@ var passOrder = [...]constraint{
 	// known bits does a better job once prove cleaned up some always taken and never taken branches.
 	// known bits also relies on the output to be mostly topo-sorted (for recursion limit purposes) which prove does.
 	{"prove", "known bits"},
+}
+
+// reorderPasses replaces the passes list according to spec, for experimentation
+// with pass ordering. spec is a dot-separated list of pass names, with
+// underscores standing in for spaces (as in other -d=ssa options).
+// Every name must match an existing pass. Names may be repeated, causing a pass
+// to run more than once. Optional passes may be omitted; all required passes
+// must appear at least once. The passOrder constraints are NOT enforced, since
+// exploring beyond them is the point; violating an undocumented invariant
+// typically causes a compiler crash or a checkFunc failure (-d=ssa/check/on).
+func reorderPasses(spec string) string {
+	if spec == "" {
+		return "ssa/reorder/seq requires a non-empty pass list"
+	}
+	var newPasses []pass
+	seen := make(map[string]bool)
+	for name := range strings.SplitSeq(spec, ".") {
+		name = strings.ReplaceAll(name, "_", " ")
+		found := false
+		for _, p := range passes {
+			if p.name == name {
+				newPasses = append(newPasses, p)
+				seen[name] = true
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Sprintf("ssa/reorder: unknown pass %q", name)
+		}
+	}
+	for _, p := range passes {
+		if p.required && !p.disabled && !seen[p.name] {
+			return fmt.Sprintf("ssa/reorder: required pass %q missing from spec", p.name)
+		}
+	}
+	passes = newPasses
+	return ""
 }
 
 func PostCompile() {
