@@ -65,6 +65,89 @@ type worklist struct {
 // through CFG conditionally and applies constant folding, constant replacement and
 // dead code elimination all together.
 func sccp(f *Func) {
+	if !sccpMightHelp(f) {
+		if !checkEnabled {
+			return
+		}
+		// Under -d=ssa/check/on, run the analysis anyway to verify
+		// that the gate above never skips a function that sccp
+		// would have changed.
+		constCnt, rewireCnt := sccpRun(f)
+		if constCnt > 0 || rewireCnt > 0 {
+			f.Fatalf("sccp gate wrongly skipped %s: %d constants, %d rewires", f.Name, constCnt, rewireCnt)
+		}
+		return
+	}
+	sccpRun(f)
+}
+
+// sccpMightHelp reports whether sccp could possibly improve f.
+//
+// Everything sccp can do is rooted at an already-existing constant:
+// the optimistic lattice evaluation can discover a new constant only
+// at a phi that merges an existing constant along at least one
+// incoming edge (typically a loop-carried variable that never changes,
+// or a rangefunc state machine), or at an operation whose arguments
+// are all constants, and it can rewire only a block whose control
+// value is one of those or an existing constant. If f contains none
+// of these seeds, sccp cannot change it; skip the relatively
+// expensive analysis entirely.
+//
+// In practice the all-constant-arguments case almost never fires:
+// sccp folds operations with rewriteValuegeneric, the same rules that
+// the preceding opt passes have already applied to a fixed point.
+// It is included so that the gate stays correct on its own terms
+// rather than depending on what earlier passes have done.
+func sccpMightHelp(f *Func) bool {
+	for _, b := range f.Blocks {
+		for _, v := range b.ControlValues() {
+			if isConstAfterCopies(v) {
+				return true
+			}
+		}
+		for _, v := range b.Values {
+			if isConst(v) || !possibleConst(v) {
+				continue
+			}
+			if v.Op == OpPhi {
+				// One constant argument is enough: optimism may
+				// resolve the remaining arguments to the same
+				// constant or to Top (unreachable edges).
+				for _, a := range v.Args {
+					if isConstAfterCopies(a) {
+						return true
+					}
+				}
+				continue
+			}
+			if len(v.Args) == 0 {
+				continue
+			}
+			all := true
+			for _, a := range v.Args {
+				if !isConstAfterCopies(a) {
+					all = false
+					break
+				}
+			}
+			if all {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isConstAfterCopies reports whether v is a constant, looking through
+// any chain of OpCopy.
+func isConstAfterCopies(v *Value) bool {
+	for v.Op == OpCopy {
+		v = v.Args[0]
+	}
+	return isConst(v)
+}
+
+func sccpRun(f *Func) (int, int) {
 	var t worklist
 	t.f = f
 	t.edges = make([]Edge, 0)
@@ -123,6 +206,7 @@ func sccp(f *Func) {
 			f.Warnl(f.Entry.Pos, "Phase SCCP for %v : %v constants, %v dce", f.Name, constCnt, rewireCnt)
 		}
 	}
+	return constCnt, rewireCnt
 }
 
 func equals(a, b lattice) bool {
