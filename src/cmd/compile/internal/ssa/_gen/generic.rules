@@ -308,6 +308,7 @@
 (CondSelect x _ (ConstBool [true ])) => x
 (CondSelect _ y (ConstBool [false])) => y
 (CondSelect x x _) => x
+(CondSelect x y (Not c)) => (CondSelect y x c)
 
 // fold eq / neq between a constant and a compile time bijective operation into the constant.
 (Eq(64|32|16|8)  (Const(64|32|16|8) <t> [c]) o:(Add(64|32|16|8) (Const(64|32|16|8) [d]) x)) && o.Uses == 1 => (Eq(64|32|16|8)  (Const(64|32|16|8) <t> [c-d]) x)

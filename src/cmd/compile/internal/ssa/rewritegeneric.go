@@ -6222,6 +6222,19 @@ func rewriteValuegeneric_OpCondSelect(v *Value) bool {
 		v.copyOf(x)
 		return true
 	}
+	// match: (CondSelect x y (Not c))
+	// result: (CondSelect y x c)
+	for {
+		x := v_0
+		y := v_1
+		if v_2.Op != OpNot {
+			break
+		}
+		c := v_2.Args[0]
+		v.reset(OpCondSelect)
+		v.AddArg3(y, x, c)
+		return true
+	}
 	// match: (CondSelect op1:(Add8 <t> x c:(Const8)) x bool)
 	// cond: rewriteCondSelectIntoMath(config, op1.Op, c.AuxInt)
 	// result: (Add8 x (Mul8 <t> c (CvtBoolToUint8 <t> bool)))
