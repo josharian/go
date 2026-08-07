@@ -507,10 +507,10 @@ var passes = [...]pass{
 	{name: "middle opt", fn: opt, required: true},
 	{name: "known bits", fn: knownBits},
 	{name: "early fuse", fn: fuseEarly},
+	{name: "branchelim", fn: branchelim}, // before expand calls: multi-word phis (err != nil merges) are still single phis that branchelim rightly declines
 	{name: "expand calls", fn: expandCalls, required: true},
 	{name: "decompose builtin", fn: postExpandCallsDecompose, required: true},
 	{name: "softfloat", fn: softfloat, required: true},
-	{name: "branchelim", fn: branchelim},
 	{name: "late opt", fn: opt, required: true},
 	{name: "dead auto elim", fn: elimDeadAutosGeneric},
 	{name: "sccp", fn: sccp},
