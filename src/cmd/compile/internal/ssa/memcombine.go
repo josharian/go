@@ -196,18 +196,42 @@ func splitPtr(ptr *Value) (BaseAddress, int64) {
 	return BaseAddress{ptr: ptr, idx: idx}, off
 }
 
-// computePtrAlignments computes pointer alignment facts from typed base pointers
-// and constant offsets.
+// maxTrackedAlignment is the largest alignment tracked by
+// computePtrAlignments. Larger alignments are of no use to memcombine,
+// which combines at most RegSize (<= 8) bytes.
+const maxTrackedAlignment = 8
+
+// computePtrAlignments computes pointer alignment facts from typed base
+// pointers, constant offsets, and integer index expressions.
+//
+// It also computes alignment facts for integer values, where "alignment"
+// means the largest tracked power of two known to divide the value. This
+// lets pointer arithmetic like p[i:] retain alignment knowledge when i is
+// known to be a multiple of a power of two.
+//
+// It uses optimistic fixpoint iteration: all values start at the maximum
+// tracked alignment and are lowered until stable. This allows loop-carried
+// values, such as an index incremented by a constant each iteration
+// (i = phi(0, i+64)), to keep their alignment facts.
 func computePtrAlignments(f *Func, ptrAlignments []int8) {
-	for _, b := range slices.Backward(f.postorder()) {
-		for _, v := range b.Values {
-			ptrAlignments[v.ID] = int8(valuePtrAlignment(v, ptrAlignments))
+	for i := range ptrAlignments {
+		ptrAlignments[i] = maxTrackedAlignment
+	}
+	po := f.postorder()
+	for changed := true; changed; {
+		changed = false
+		for _, b := range slices.Backward(po) {
+			for _, v := range b.Values {
+				if a := int8(valueAlignment(v, ptrAlignments)); a < ptrAlignments[v.ID] {
+					ptrAlignments[v.ID] = a
+					changed = true
+				}
+			}
 		}
 	}
 }
 
-// ptrAlignment only reads already-computed facts. Zero/not-yet-known means
-// alignment 1, avoiding recursive Phi/cycle walks.
+// ptrAlignment returns the already-computed alignment fact for ptr.
 func ptrAlignment(ptr *Value, ptrAlignments []int8) int64 {
 	if align := ptrAlignments[ptr.ID]; align > 0 {
 		return int64(align)
@@ -215,28 +239,59 @@ func ptrAlignment(ptr *Value, ptrAlignments []int8) int64 {
 	return 1
 }
 
-// valuePtrAlignment computes one entry in ptrAlignments.
-func valuePtrAlignment(v *Value, ptrAlignments []int8) int64 {
-	// computePtrAlignments visits every SSA value, not just pointer values.
-	if !v.Type.IsPtr() {
+// constAlignment returns the largest tracked power of two dividing c.
+func constAlignment(c int64) int64 {
+	if c == 0 {
+		return maxTrackedAlignment
+	}
+	return min(c&-c, maxTrackedAlignment)
+}
+
+// valueAlignment computes one entry in ptrAlignments.
+// For pointers it computes a known pointer alignment; for integers, the
+// largest tracked power of two known to divide the value.
+// It must be monotone: given equal or smaller alignments for v's arguments,
+// it must return an equal or smaller alignment for v. This ensures the
+// fixpoint iteration in computePtrAlignments terminates.
+func valueAlignment(v *Value, ptrAlignments []int8) int64 {
+	if v.Type.IsPtr() {
+		switch v.Op {
+		case OpOffPtr:
+			return offsetAlignment(ptrAlignment(v.Args[0], ptrAlignments), v.AuxInt)
+		case OpCopy, OpNilCheck:
+			return ptrAlignment(v.Args[0], ptrAlignments)
+		case OpAddr, OpLocalAddr, OpArg, OpArgIntReg:
+			return typeAlignment(v.Type.Elem())
+		case OpAddPtr:
+			return min(ptrAlignment(v.Args[0], ptrAlignments), ptrAlignment(v.Args[1], ptrAlignments))
+		case OpPhi:
+			align := ptrAlignment(v.Args[0], ptrAlignments)
+			for _, arg := range v.Args[1:] {
+				align = min(align, ptrAlignment(arg, ptrAlignments))
+			}
+			return align
+		}
 		return 1
 	}
-
-	switch v.Op {
-	case OpOffPtr:
-		return offsetAlignment(ptrAlignment(v.Args[0], ptrAlignments), v.AuxInt)
-	case OpCopy, OpNilCheck:
-		return ptrAlignment(v.Args[0], ptrAlignments)
-	case OpAddr, OpLocalAddr, OpArg, OpArgIntReg:
-		return typeAlignment(v.Type.Elem())
-	case OpPhi:
-		align := ptrAlignment(v.Args[0], ptrAlignments)
-		for _, arg := range v.Args[1:] {
-			if argAlign := ptrAlignment(arg, ptrAlignments); argAlign < align {
-				align = argAlign
+	if v.Type.IsInteger() {
+		switch v.Op {
+		case OpConst8, OpConst16, OpConst32, OpConst64:
+			return constAlignment(v.AuxInt)
+		case OpAdd8, OpAdd16, OpAdd32, OpAdd64, OpSub8, OpSub16, OpSub32, OpSub64:
+			return min(ptrAlignment(v.Args[0], ptrAlignments), ptrAlignment(v.Args[1], ptrAlignments))
+		case OpAnd8, OpAnd16, OpAnd32, OpAnd64:
+			// x&y has at least as many trailing zero bits as either x or y.
+			return max(ptrAlignment(v.Args[0], ptrAlignments), ptrAlignment(v.Args[1], ptrAlignments))
+		case OpCopy:
+			return ptrAlignment(v.Args[0], ptrAlignments)
+		case OpPhi:
+			align := ptrAlignment(v.Args[0], ptrAlignments)
+			for _, arg := range v.Args[1:] {
+				align = min(align, ptrAlignment(arg, ptrAlignments))
 			}
+			return align
 		}
-		return align
+		return 1
 	}
 	return 1
 }
