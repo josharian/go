@@ -2813,6 +2813,13 @@ func (c *declCollector) withTParams(obj types2.Object) *declCollector {
 	return &copy
 }
 
+// GenericReferencedGlobals records the names of package-level variables
+// that are referenced from the bodies of generic functions or methods in
+// the package being compiled. Generic bodies are compiled in importing
+// packages, so writes within them are invisible to the IR scan performed
+// by gc.markReadonlyGlobals; such variables must not be marked read-only.
+var GenericReferencedGlobals = map[string]bool{}
+
 func (c *declCollector) Visit(n syntax.Node) syntax.Visitor {
 	pw := c.pw
 
@@ -2838,6 +2845,24 @@ func (c *declCollector) Visit(n syntax.Node) syntax.Visitor {
 
 		obj := pw.info.Defs[n.Name].(*types2.Func)
 		pw.funDecls[obj] = n
+
+		// Bodies of generic functions and methods are not compiled in
+		// this package; they are exported and instantiated in importing
+		// packages. Any package-level variable they reference could be
+		// written by such an instantiation, invisibly to this
+		// compilation. Record those variables so that they are not
+		// considered for the read-only data optimization.
+		// See gc.markReadonlyGlobals.
+		if sig := obj.Type().(*types2.Signature); sig.TypeParams() != nil || sig.RecvTypeParams() != nil {
+			syntax.Inspect(n.Body, func(x syntax.Node) bool {
+				if name, ok := x.(*syntax.Name); ok {
+					if v, ok := pw.info.Uses[name].(*types2.Var); ok && v.Parent() == pw.curpkg.Scope() {
+						GenericReferencedGlobals[v.Name()] = true
+					}
+				}
+				return true
+			})
+		}
 
 		return c.withTParams(obj)
 

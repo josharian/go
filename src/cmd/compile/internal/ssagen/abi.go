@@ -111,6 +111,19 @@ func (s *SymABIs) HasDef(sym *types.Sym) bool {
 	return hasDefABI
 }
 
+// HasRef returns whether the given symbol is referenced from assembly
+// in this package.
+func (s *SymABIs) HasRef(sym *types.Sym) bool {
+	symName := sym.Linkname
+	if symName == "" {
+		symName = sym.Pkg.Prefix + "." + sym.Name
+	}
+	symName = s.canonicalize(symName)
+
+	_, hasRefABI := s.refs[symName]
+	return hasRefABI
+}
+
 // GenABIWrappers applies ABI information to Funcs and generates ABI
 // wrapper functions where necessary.
 func (s *SymABIs) GenABIWrappers() {

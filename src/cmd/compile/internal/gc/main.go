@@ -295,6 +295,12 @@ func Main(archInit func(*ssagen.ArchInfo)) {
 
 	slice.Funcs(typecheck.Target.Funcs)
 
+	// Mark provably never-written globals as read-only, allowing the
+	// SSA backend to constant-fold loads from them. Must run after
+	// escape analysis (address-taken must be final) and static
+	// initialization scheduling, before any globals are written out.
+	markReadonlyGlobals(symABIs)
+
 	loopvar.LogTransformations(transformed)
 
 	// Collect information for go:nowritebarrierrec
