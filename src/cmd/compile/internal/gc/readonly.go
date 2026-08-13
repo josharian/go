@@ -141,8 +141,5 @@ func markReadonlyGlobals(symABIs *ssagen.SymABIs) {
 
 	for n := range candidates {
 		n.MarkReadonly()
-		if base.Flag.LowerM > 1 {
-			base.WarnfAt(n.Pos(), "%v is never written; marking read-only", n)
-		}
 	}
 }

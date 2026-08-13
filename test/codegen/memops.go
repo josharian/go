@@ -12,6 +12,16 @@ var x16 [2]uint16
 var x32 [2]uint32
 var x64 [2]uint64
 
+// Ensure the compiler cannot prove the variables above read-only and
+// fold loads from them to constants.
+func setxs(i int) {
+	x[i] = true
+	x8[i] = 1
+	x16[i] = 1
+	x32[i] = 1
+	x64[i] = 1
+}
+
 func compMem1() int {
 	// amd64:`CMPB command-line-arguments.x\+1\(SB\), [$]0`
 	if x[1] {

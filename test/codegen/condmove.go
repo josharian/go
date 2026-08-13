@@ -165,6 +165,13 @@ func cmovfloatmove(x, y int) float64 {
 var gsink int64
 var gusink uint64
 
+// Ensure the compiler cannot prove gsink/gusink read-only and fold the
+// loads to constants.
+func setsinks(a int64, b uint64) {
+	gsink = a
+	gusink = b
+}
+
 func cmovinvert1(x, y int64) int64 {
 	if x < gsink {
 		y = -y
