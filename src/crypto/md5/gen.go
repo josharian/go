@@ -64,6 +64,22 @@ var funcs = template.FuncMap{
 	"seq":     seq,
 	"add":     func(a, b int) int { return a + b },
 	"khex":    khex,
+	"kexpr":   kexpr,
+	"inlineK": func(v bool) string { inlineK = v; return "" },
+}
+
+// inlineK controls whether kexpr emits the constant value directly
+// (good on riscv64, where constants are cheap and keeping the whole _K
+// table live blows out register pressure) or a _K table load (good on
+// amd64, where table loads fold into ALU memory operands).
+var inlineK bool
+
+func kexpr(i int) string {
+	if inlineK {
+		tables := [][]uint32{data.Table1, data.Table2, data.Table3, data.Table4}
+		return fmt.Sprintf("%#08x", tables[i/16][i%16])
+	}
+	return fmt.Sprintf("_K[%d]", i)
 }
 
 // khex formats table entries for inclusion in the _K table,
@@ -223,8 +239,76 @@ package md5
 
 import (
 	"internal/byteorder"
+	"internal/goarch"
 	"math/bits"
 )
+
+// useBlockCopy indicates that blockCopy should be used instead of
+// blockGeneric. It is set on little-endian architectures where the compiler
+// cannot assume unaligned loads are safe/efficient, so byteorder.LEUint32 on
+// a []byte of unknown alignment expands to four byte loads plus shifts and
+// ORs. blockCopy instead copies each block into a buffer with known
+// alignment, from which the compiler emits direct word loads. The copy is
+// done by runtime.memmove, which performs its own runtime alignment check
+// and uses wide loads for aligned input, the common case.
+const useBlockCopy = goarch.IsRiscv64 == 1
+
+func blockDispatch(dig *digest, p []byte) {
+	if useBlockCopy {
+		blockCopy(dig, p)
+		return
+	}
+	blockGeneric(dig, p)
+}
+
+// copyChunk is the buffer size used by blockCopy: several blocks, to
+// amortize the copy call overhead.
+const copyChunk = 8 * BlockSize
+
+// alignedChunk is a byte buffer whose alignment the compiler can see, so
+// that byteorder.LEUint32(t.b[i:]) compiles to a single word load (the
+// memcombine pass proves the loads are aligned).
+type alignedChunk struct {
+	// Use uint64 rather than the uint32 the word loads require:
+	// runtime.memmove is fastest when source and destination have equal
+	// alignment mod 8, and input slices are most commonly 8-byte aligned.
+	_ [0]uint64
+	b [copyChunk]byte
+}
+
+// blockCopy is like blockGeneric, but copies input to an aligned buffer
+// before processing. See useBlockCopy.
+func blockCopy(dig *digest, p []byte) {
+	// load state
+	a, b, c, d := dig.s[0], dig.s[1], dig.s[2], dig.s[3]
+
+	var t alignedChunk
+	for len(p) >= BlockSize {
+		// copy several blocks at a time; runtime.memmove uses wide
+		// loads for the common case of aligned input.
+		n := copy(t.b[:], p)
+		n &^= BlockSize - 1
+		p = p[n:]
+
+		for i := 0; i <= n-BlockSize; i += BlockSize {
+			// eliminate bounds checks on t.b
+			q := t.b[i:]
+			q = q[:BlockSize:BlockSize]
+
+			// save current state
+			aa, bb, cc, dd := a, b, c, d
+
+			// load input block
+			{{range $i := seq 16 -}}
+				{{printf "x%x := byteorder.LEUint32(q[4*%#x:])" $i $i}}
+			{{end}}
+{{inlineK true}}{{template "rounds" .}}
+		}
+	}
+
+	// save state
+	dig.s[0], dig.s[1], dig.s[2], dig.s[3] = a, b, c, d
+}
 
 func blockGeneric(dig *digest, p []byte) {
 	// load state
@@ -242,28 +326,36 @@ func blockGeneric(dig *digest, p []byte) {
 		{{range $i := seq 16 -}}
 			{{printf "x%x := byteorder.LEUint32(q[4*%#x:])" $i $i}}
 		{{end}}
+{{inlineK false}}{{template "rounds" .}}
+	}
+
+	// save state
+	dig.s[0], dig.s[1], dig.s[2], dig.s[3] = a, b, c, d
+}
+
+{{define "rounds"}}
 
 		// round 1
 		{{range $i, $s := dup 4 .Shift1 -}}
-			{{printf "arg0 = arg1 + bits.RotateLeft32((((arg2^arg3)&arg1)^arg3)+(arg0+x%x+_K[%d]), %d)" (idx 1 $i) (add 0 $i) $s | relabel}}
+			{{printf "arg0 = arg1 + bits.RotateLeft32((((arg2^arg3)&arg1)^arg3)+(arg0+x%x+%s), %d)" (idx 1 $i) (kexpr (add 0 $i)) $s | relabel}}
 			{{rotate -}}
 		{{end}}
 
 		// round 2
 		{{range $i, $s := dup 4 .Shift2 -}}
-			{{printf "arg0 = arg1 + bits.RotateLeft32(((arg1&arg3)|(arg2&^arg3))+(arg0+x%x+_K[%d]), %d)" (idx 2 $i) (add 16 $i) $s | relabel}}
+			{{printf "arg0 = arg1 + bits.RotateLeft32(((arg1&arg3)|(arg2&^arg3))+(arg0+x%x+%s), %d)" (idx 2 $i) (kexpr (add 16 $i)) $s | relabel}}
 			{{rotate -}}
 		{{end}}
 
 		// round 3
 		{{range $i, $s := dup 4 .Shift3 -}}
-			{{printf "arg0 = arg1 + bits.RotateLeft32((arg1^(arg2^arg3))+(arg0+x%x+_K[%d]), %d)" (idx 3 $i) (add 32 $i) $s | relabel}}
+			{{printf "arg0 = arg1 + bits.RotateLeft32((arg1^(arg2^arg3))+(arg0+x%x+%s), %d)" (idx 3 $i) (kexpr (add 32 $i)) $s | relabel}}
 			{{rotate -}}
 		{{end}}
 
 		// round 4
 		{{range $i, $s := dup 4 .Shift4 -}}
-			{{printf "arg0 = arg1 + bits.RotateLeft32((arg2^(arg1|^arg3))+(arg0+x%x+_K[%d]), %d)" (idx 4 $i) (add 48 $i) $s | relabel}}
+			{{printf "arg0 = arg1 + bits.RotateLeft32((arg2^(arg1|^arg3))+(arg0+x%x+%s), %d)" (idx 4 $i) (kexpr (add 48 $i)) $s | relabel}}
 			{{rotate -}}
 		{{end}}
 
@@ -272,11 +364,7 @@ func blockGeneric(dig *digest, p []byte) {
 		b += bb
 		c += cc
 		d += dd
-	}
-
-	// save state
-	dig.s[0], dig.s[1], dig.s[2], dig.s[3] = a, b, c, d
-}
+{{end}}
 
 // _K holds per-step additive constants.
 // _K[i] = int((1<<32) * abs(sin(i+1 radians)))

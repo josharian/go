@@ -8,8 +8,167 @@ package md5
 
 import (
 	"internal/byteorder"
+	"internal/goarch"
 	"math/bits"
 )
+
+// useBlockCopy indicates that blockCopy should be used instead of
+// blockGeneric. It is set on little-endian architectures where the compiler
+// cannot assume unaligned loads are safe/efficient, so byteorder.LEUint32 on
+// a []byte of unknown alignment expands to four byte loads plus shifts and
+// ORs. blockCopy instead copies each block into a buffer with known
+// alignment, from which the compiler emits direct word loads. The copy is
+// done by runtime.memmove, which performs its own runtime alignment check
+// and uses wide loads for aligned input, the common case.
+const useBlockCopy = goarch.IsRiscv64 == 1
+
+func blockDispatch(dig *digest, p []byte) {
+	if useBlockCopy {
+		blockCopy(dig, p)
+		return
+	}
+	blockGeneric(dig, p)
+}
+
+// copyChunk is the buffer size used by blockCopy: several blocks, to
+// amortize the copy call overhead.
+const copyChunk = 8 * BlockSize
+
+// alignedChunk is a byte buffer whose alignment the compiler can see, so
+// that byteorder.LEUint32(t.b[i:]) compiles to a single word load (the
+// memcombine pass proves the loads are aligned).
+type alignedChunk struct {
+	// Use uint64 rather than the uint32 the word loads require:
+	// runtime.memmove is fastest when source and destination have equal
+	// alignment mod 8, and input slices are most commonly 8-byte aligned.
+	_ [0]uint64
+	b [copyChunk]byte
+}
+
+// blockCopy is like blockGeneric, but copies input to an aligned buffer
+// before processing. See useBlockCopy.
+func blockCopy(dig *digest, p []byte) {
+	// load state
+	a, b, c, d := dig.s[0], dig.s[1], dig.s[2], dig.s[3]
+
+	var t alignedChunk
+	for len(p) >= BlockSize {
+		// copy several blocks at a time; runtime.memmove uses wide
+		// loads for the common case of aligned input.
+		n := copy(t.b[:], p)
+		n &^= BlockSize - 1
+		p = p[n:]
+
+		for i := 0; i <= n-BlockSize; i += BlockSize {
+			// eliminate bounds checks on t.b
+			q := t.b[i:]
+			q = q[:BlockSize:BlockSize]
+
+			// save current state
+			aa, bb, cc, dd := a, b, c, d
+
+			// load input block
+			x0 := byteorder.LEUint32(q[4*0x0:])
+			x1 := byteorder.LEUint32(q[4*0x1:])
+			x2 := byteorder.LEUint32(q[4*0x2:])
+			x3 := byteorder.LEUint32(q[4*0x3:])
+			x4 := byteorder.LEUint32(q[4*0x4:])
+			x5 := byteorder.LEUint32(q[4*0x5:])
+			x6 := byteorder.LEUint32(q[4*0x6:])
+			x7 := byteorder.LEUint32(q[4*0x7:])
+			x8 := byteorder.LEUint32(q[4*0x8:])
+			x9 := byteorder.LEUint32(q[4*0x9:])
+			xa := byteorder.LEUint32(q[4*0xa:])
+			xb := byteorder.LEUint32(q[4*0xb:])
+			xc := byteorder.LEUint32(q[4*0xc:])
+			xd := byteorder.LEUint32(q[4*0xd:])
+			xe := byteorder.LEUint32(q[4*0xe:])
+			xf := byteorder.LEUint32(q[4*0xf:])
+
+			// round 1
+			a = b + bits.RotateLeft32((((c^d)&b)^d)+(a+x0+0xd76aa478), 7)
+			d = a + bits.RotateLeft32((((b^c)&a)^c)+(d+x1+0xe8c7b756), 12)
+			c = d + bits.RotateLeft32((((a^b)&d)^b)+(c+x2+0x242070db), 17)
+			b = c + bits.RotateLeft32((((d^a)&c)^a)+(b+x3+0xc1bdceee), 22)
+			a = b + bits.RotateLeft32((((c^d)&b)^d)+(a+x4+0xf57c0faf), 7)
+			d = a + bits.RotateLeft32((((b^c)&a)^c)+(d+x5+0x4787c62a), 12)
+			c = d + bits.RotateLeft32((((a^b)&d)^b)+(c+x6+0xa8304613), 17)
+			b = c + bits.RotateLeft32((((d^a)&c)^a)+(b+x7+0xfd469501), 22)
+			a = b + bits.RotateLeft32((((c^d)&b)^d)+(a+x8+0x698098d8), 7)
+			d = a + bits.RotateLeft32((((b^c)&a)^c)+(d+x9+0x8b44f7af), 12)
+			c = d + bits.RotateLeft32((((a^b)&d)^b)+(c+xa+0xffff5bb1), 17)
+			b = c + bits.RotateLeft32((((d^a)&c)^a)+(b+xb+0x895cd7be), 22)
+			a = b + bits.RotateLeft32((((c^d)&b)^d)+(a+xc+0x6b901122), 7)
+			d = a + bits.RotateLeft32((((b^c)&a)^c)+(d+xd+0xfd987193), 12)
+			c = d + bits.RotateLeft32((((a^b)&d)^b)+(c+xe+0xa679438e), 17)
+			b = c + bits.RotateLeft32((((d^a)&c)^a)+(b+xf+0x49b40821), 22)
+
+			// round 2
+			a = b + bits.RotateLeft32(((b&d)|(c&^d))+(a+x1+0xf61e2562), 5)
+			d = a + bits.RotateLeft32(((a&c)|(b&^c))+(d+x6+0xc040b340), 9)
+			c = d + bits.RotateLeft32(((d&b)|(a&^b))+(c+xb+0x265e5a51), 14)
+			b = c + bits.RotateLeft32(((c&a)|(d&^a))+(b+x0+0xe9b6c7aa), 20)
+			a = b + bits.RotateLeft32(((b&d)|(c&^d))+(a+x5+0xd62f105d), 5)
+			d = a + bits.RotateLeft32(((a&c)|(b&^c))+(d+xa+0x02441453), 9)
+			c = d + bits.RotateLeft32(((d&b)|(a&^b))+(c+xf+0xd8a1e681), 14)
+			b = c + bits.RotateLeft32(((c&a)|(d&^a))+(b+x4+0xe7d3fbc8), 20)
+			a = b + bits.RotateLeft32(((b&d)|(c&^d))+(a+x9+0x21e1cde6), 5)
+			d = a + bits.RotateLeft32(((a&c)|(b&^c))+(d+xe+0xc33707d6), 9)
+			c = d + bits.RotateLeft32(((d&b)|(a&^b))+(c+x3+0xf4d50d87), 14)
+			b = c + bits.RotateLeft32(((c&a)|(d&^a))+(b+x8+0x455a14ed), 20)
+			a = b + bits.RotateLeft32(((b&d)|(c&^d))+(a+xd+0xa9e3e905), 5)
+			d = a + bits.RotateLeft32(((a&c)|(b&^c))+(d+x2+0xfcefa3f8), 9)
+			c = d + bits.RotateLeft32(((d&b)|(a&^b))+(c+x7+0x676f02d9), 14)
+			b = c + bits.RotateLeft32(((c&a)|(d&^a))+(b+xc+0x8d2a4c8a), 20)
+
+			// round 3
+			a = b + bits.RotateLeft32((b^(c^d))+(a+x5+0xfffa3942), 4)
+			d = a + bits.RotateLeft32((a^(b^c))+(d+x8+0x8771f681), 11)
+			c = d + bits.RotateLeft32((d^(a^b))+(c+xb+0x6d9d6122), 16)
+			b = c + bits.RotateLeft32((c^(d^a))+(b+xe+0xfde5380c), 23)
+			a = b + bits.RotateLeft32((b^(c^d))+(a+x1+0xa4beea44), 4)
+			d = a + bits.RotateLeft32((a^(b^c))+(d+x4+0x4bdecfa9), 11)
+			c = d + bits.RotateLeft32((d^(a^b))+(c+x7+0xf6bb4b60), 16)
+			b = c + bits.RotateLeft32((c^(d^a))+(b+xa+0xbebfbc70), 23)
+			a = b + bits.RotateLeft32((b^(c^d))+(a+xd+0x289b7ec6), 4)
+			d = a + bits.RotateLeft32((a^(b^c))+(d+x0+0xeaa127fa), 11)
+			c = d + bits.RotateLeft32((d^(a^b))+(c+x3+0xd4ef3085), 16)
+			b = c + bits.RotateLeft32((c^(d^a))+(b+x6+0x04881d05), 23)
+			a = b + bits.RotateLeft32((b^(c^d))+(a+x9+0xd9d4d039), 4)
+			d = a + bits.RotateLeft32((a^(b^c))+(d+xc+0xe6db99e5), 11)
+			c = d + bits.RotateLeft32((d^(a^b))+(c+xf+0x1fa27cf8), 16)
+			b = c + bits.RotateLeft32((c^(d^a))+(b+x2+0xc4ac5665), 23)
+
+			// round 4
+			a = b + bits.RotateLeft32((c^(b|^d))+(a+x0+0xf4292244), 6)
+			d = a + bits.RotateLeft32((b^(a|^c))+(d+x7+0x432aff97), 10)
+			c = d + bits.RotateLeft32((a^(d|^b))+(c+xe+0xab9423a7), 15)
+			b = c + bits.RotateLeft32((d^(c|^a))+(b+x5+0xfc93a039), 21)
+			a = b + bits.RotateLeft32((c^(b|^d))+(a+xc+0x655b59c3), 6)
+			d = a + bits.RotateLeft32((b^(a|^c))+(d+x3+0x8f0ccc92), 10)
+			c = d + bits.RotateLeft32((a^(d|^b))+(c+xa+0xffeff47d), 15)
+			b = c + bits.RotateLeft32((d^(c|^a))+(b+x1+0x85845dd1), 21)
+			a = b + bits.RotateLeft32((c^(b|^d))+(a+x8+0x6fa87e4f), 6)
+			d = a + bits.RotateLeft32((b^(a|^c))+(d+xf+0xfe2ce6e0), 10)
+			c = d + bits.RotateLeft32((a^(d|^b))+(c+x6+0xa3014314), 15)
+			b = c + bits.RotateLeft32((d^(c|^a))+(b+xd+0x4e0811a1), 21)
+			a = b + bits.RotateLeft32((c^(b|^d))+(a+x4+0xf7537e82), 6)
+			d = a + bits.RotateLeft32((b^(a|^c))+(d+xb+0xbd3af235), 10)
+			c = d + bits.RotateLeft32((a^(d|^b))+(c+x2+0x2ad7d2bb), 15)
+			b = c + bits.RotateLeft32((d^(c|^a))+(b+x9+0xeb86d391), 21)
+
+			// add saved state
+			a += aa
+			b += bb
+			c += cc
+			d += dd
+
+		}
+	}
+
+	// save state
+	dig.s[0], dig.s[1], dig.s[2], dig.s[3] = a, b, c, d
+}
 
 func blockGeneric(dig *digest, p []byte) {
 	// load state
@@ -118,6 +277,7 @@ func blockGeneric(dig *digest, p []byte) {
 		b += bb
 		c += cc
 		d += dd
+
 	}
 
 	// save state

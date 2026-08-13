@@ -127,7 +127,7 @@ func (d *digest) Write(p []byte) (nn int, err error) {
 	if fips140only.Enforced() {
 		return 0, errors.New("crypto/md5: use of MD5 is not allowed in FIPS 140-only mode")
 	}
-	// Note that we currently call block or blockGeneric
+	// Note that we currently call block or blockDispatch
 	// directly (guarded using haveAsm) because this allows
 	// escape analysis to see that p and d don't escape.
 	nn = len(p)
@@ -139,7 +139,7 @@ func (d *digest) Write(p []byte) (nn int, err error) {
 			if haveAsm {
 				block(d, d.x[:])
 			} else {
-				blockGeneric(d, d.x[:])
+				blockDispatch(d, d.x[:])
 			}
 			d.nx = 0
 		}
@@ -155,7 +155,7 @@ func (d *digest) Write(p []byte) (nn int, err error) {
 			}
 			block(d, p[:n])
 		} else {
-			blockGeneric(d, p[:n])
+			blockDispatch(d, p[:n])
 		}
 		p = p[n:]
 	}
