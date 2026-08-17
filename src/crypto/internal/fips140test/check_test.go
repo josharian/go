@@ -9,6 +9,9 @@ import (
 	"crypto/internal/cryptotest"
 	. "crypto/internal/fips140/check"
 	"crypto/internal/fips140/check/checktest"
+	"crypto/internal/fips140/hmac"
+	"crypto/internal/fips140/sha256"
+	"crypto/internal/fips140deps/byteorder"
 	"fmt"
 	"internal/abi"
 	"internal/godebug"
@@ -33,6 +36,39 @@ func TestIntegrityCheck(t *testing.T) {
 	}
 
 	cryptotest.RerunWithFIPS140Enabled(t)
+}
+
+// TestIntegrityCheckStable verifies that running FIPS code does not mutate
+// the verified code+data. In particular, internal/abi.InterfaceSwitch
+// descriptors hold a cache pointer that runtime.interfaceSwitch updates
+// as the program runs, so they must not be in the verified sections.
+// See setFIPSType in cmd/internal/obj/fips140.go.
+func TestIntegrityCheckStable(t *testing.T) {
+	if !Verified {
+		cryptotest.RerunWithFIPS140Enabled(t)
+		return
+	}
+
+	sum := func() [32]byte {
+		h := hmac.New(sha256.New, make([]byte, 32))
+		var nbuf [8]byte
+		for _, sect := range Linkinfo.Sects {
+			n := uintptr(sect.End) - uintptr(sect.Start)
+			byteorder.BEPutUint64(nbuf[:], uint64(n))
+			h.Write(nbuf[:])
+			h.Write(unsafe.Slice((*byte)(sect.Start), n))
+		}
+		return [32]byte(h.Sum(nil))
+	}
+
+	before := sum()
+	// runtime.interfaceSwitch only updates the cache about 1 in 1000 calls.
+	for i := 0; i < 1e6; i++ {
+		checktest.InterfaceSwitch(checktest.T1{})
+	}
+	if after := sum(); after != before {
+		t.Errorf("fips sections changed after running fips code")
+	}
 }
 
 func TestIntegrityCheckFailure(t *testing.T) {
@@ -130,6 +166,9 @@ func TestIntegrityCheckInfo(t *testing.T) {
 	}
 	if p := checktest.PtrStaticData(); p != nil && *p != 10 {
 		t.Errorf("*checktest.PtrStaticData() = %d, want 10", *p)
+	}
+	if got := checktest.InterfaceSwitch(checktest.T1{}); got != 1 {
+		t.Errorf("checktest.InterfaceSwitch(T1{}) = %d, want 1", got)
 	}
 
 	// Check that the checktest symbols are in the right go:fipsinfo sections.

@@ -248,6 +248,7 @@ func (s *LSym) setFIPSType(ctxt *Link) {
 			if strings.Contains(name, ".inittask") ||
 				strings.Contains(name, ".dict") ||
 				strings.Contains(name, ".typeAssert") ||
+				strings.Contains(name, ".interfaceSwitch") ||
 				strings.HasSuffix(name, ".arginfo0") ||
 				strings.HasSuffix(name, ".arginfo1") ||
 				strings.HasSuffix(name, ".argliveinfo") ||

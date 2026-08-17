@@ -60,3 +60,27 @@ func init() {
 		panic("globl8 did not sum properly")
 	}
 }
+
+type I1 interface{ M1() }
+
+type I2 interface{ M2() }
+
+type T1 struct{}
+
+func (T1) M1() {}
+
+// InterfaceSwitch is a type switch over non-empty interface types,
+// which makes the compiler emit an internal/abi.InterfaceSwitch
+// descriptor in this package. The descriptor holds a mutable cache
+// pointer, so it must not be part of the FIPS verified data.
+//
+//go:noinline
+func InterfaceSwitch(x any) int {
+	switch x.(type) {
+	case I1:
+		return 1
+	case I2:
+		return 2
+	}
+	return 0
+}
