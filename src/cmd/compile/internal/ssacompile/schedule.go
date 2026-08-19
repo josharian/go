@@ -234,11 +234,8 @@ func schedule(f *ssa.Func) {
 	edges := make([]edge, 0, 64)
 
 	// Scratch space for sinkLeaves, indexed by value ID.
-	var leafLeader []*ssa.Value
 	var schedPos, sinkTo []int32
 	if f.Config.Optimize {
-		leafLeader = f.Cache.AllocValueSlice(f.NumValues())
-		defer f.Cache.FreeValueSlice(leafLeader)
 		schedPos = f.Cache.AllocInt32Slice(f.NumValues())
 		defer f.Cache.FreeInt32Slice(schedPos)
 		sinkTo = f.Cache.AllocInt32Slice(f.NumValues())
@@ -337,7 +334,7 @@ func schedule(f *ssa.Func) {
 		}
 
 		if f.Config.Optimize {
-			sinkLeaves(b, edges, score, leafLeader, schedPos, sinkTo)
+			sinkLeaves(b, edges, score, schedPos, sinkTo)
 		}
 	}
 
@@ -419,13 +416,13 @@ func schedule(f *ssa.Func) {
 // because a selector is never a demand - it uses only its tuple, and
 // load-store edges target the value that consumes the memory, which is the
 // tuple or call itself, never one of its selectors.
-func sinkLeaves(b *ssa.Block, edges []edge, score []int8, leader []*ssa.Value, pos, sinkTo []int32) {
-	// leader, pos, and sinkTo are zeroed scratch space indexed by value ID.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, pos, sinkTo []int32) {
+	// pos and sinkTo are zeroed scratch space indexed by value ID.
 	// Value IDs are unique across the function and all reads below are of
 	// values in b, so entries written for other blocks are never observed
 	// and the slices need no per-block clearing.
 
-	// Identify leaves and group each tuple-producing leaf with its selectors.
+	// Identify leaves. A candidate holds -1 until a demand is found.
 	nleaf := 0
 	for _, v := range b.Values {
 		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
@@ -439,38 +436,30 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, leader []*ssa.Value, p
 			}
 		}
 		if leaf {
-			leader[v.ID] = v
+			sinkTo[v.ID] = -1
 			nleaf++
 		}
 	}
 	if nleaf == 0 {
 		return
 	}
-	for _, v := range b.Values {
-		if v.Op != ssaop.OpSelect0 && v.Op != ssaop.OpSelect1 {
-			continue
-		}
-		// tightenTupleSelectors has ensured that a selector is unique
-		// and lives in its tuple's block.
-		if t := v.Args[0]; leader[t.ID] != nil {
-			leader[v.ID] = t
-		}
-	}
 
 	for i, v := range b.Values {
 		pos[v.ID] = int32(i)
 	}
 
-	// Find each group's first demand: the earliest scheduled value that an
-	// edge orders after the group. Zero means no demand; it is unambiguous,
-	// since a demand always comes after the leaf it demands.
+	// Find each leaf group's first demand: the earliest scheduled value that
+	// an edge orders after the group. An edge internal to a group - from a
+	// tuple to its own selector - is no constraint on the group itself.
+	// A demand position is never zero, since a demand comes after the leaf
+	// it demands.
 	sink := false
 	for _, e := range edges {
-		root := leader[e.x.ID]
-		if root == nil || leader[e.y.ID] == root {
+		root := leafRoot(e.x)
+		if sinkTo[root.ID] == 0 || leafRoot(e.y) == root {
 			continue
 		}
-		if p := pos[e.y.ID]; sinkTo[root.ID] == 0 || p < sinkTo[root.ID] {
+		if p := pos[e.y.ID]; sinkTo[root.ID] < 0 || p < sinkTo[root.ID] {
 			sinkTo[root.ID] = p
 			sink = true
 		}
@@ -482,7 +471,7 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, leader []*ssa.Value, p
 	// Leave groups that would move less than minLeafSinkDistance alone.
 	sink = false
 	for _, v := range b.Values {
-		if leader[v.ID] != v || sinkTo[v.ID] == 0 {
+		if sinkTo[v.ID] <= 0 {
 			continue
 		}
 		if sinkTo[v.ID]-pos[v.ID] < minLeafSinkDistance {
@@ -502,14 +491,25 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, leader []*ssa.Value, p
 	// schedule order, before the demand. Groups without a demand stay put;
 	// so do their selectors, whose keys equal their positions.
 	key := func(v *ssa.Value) int32 {
-		if root := leader[v.ID]; root != nil && sinkTo[root.ID] != 0 {
-			return sinkTo[root.ID]
+		if p := sinkTo[leafRoot(v).ID]; p > 0 {
+			return p
 		}
 		return pos[v.ID]
 	}
 	slices.SortStableFunc(b.Values, func(v, w *ssa.Value) int {
 		return cmp.Compare(key(v), key(w))
 	})
+}
+
+// leafRoot returns the root of the leaf group that v would belong to:
+// a tuple selector belongs to its tuple's group, every other value to its
+// own. tightenTupleSelectors has ensured that selectors are unique and
+// live in their tuple's block.
+func leafRoot(v *ssa.Value) *ssa.Value {
+	if v.Op == ssaop.OpSelect0 || v.Op == ssaop.OpSelect1 {
+		return v.Args[0]
+	}
+	return v
 }
 
 // storeOrder orders values with respect to stores. That is,
