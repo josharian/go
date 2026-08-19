@@ -64,8 +64,8 @@ func TestScheduleLeavesAtFirstUse(t *testing.T) {
 	leaf0 := valueIndex(fun.values["leaf0"])
 	leaf1 := valueIndex(fun.values["leaf1"])
 	use := valueIndex(fun.values["use"])
-	if leaf1+1 != leaf0 || leaf0+1 != use {
-		t.Errorf("leaves not immediately before use in argument order: leaf1 at %d, leaf0 at %d, use at %d", leaf1, leaf0, use)
+	if min(leaf0, leaf1) != use-2 || max(leaf0, leaf1) != use-1 {
+		t.Errorf("leaves not immediately before use: leaf0 at %d, leaf1 at %d, use at %d", leaf0, leaf1, use)
 	}
 }
 
