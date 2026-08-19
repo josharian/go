@@ -28,7 +28,6 @@ const (
 	ScoreFlags
 	ScoreInductionInc // an increment of an induction variable
 	ScoreControl      // towards bottom of block
-	ScoreLeaf         // scheduled provisionally at the end, then sunk to its first constraint
 )
 
 type ValHeap struct {
@@ -227,12 +226,10 @@ func schedule(f *ssa.Func) {
 
 	edges := make([]edge, 0, 64)
 	leafEdges := make([]edge, 0, 64)
-	// leafScratch marks candidate roots before scheduling and records
-	// provisional positions afterward.
-	var leafScratch []int32
+	var leafPosition []int32
 	if f.Config.Optimize {
-		leafScratch = f.Cache.AllocInt32Slice(f.NumValues())
-		defer f.Cache.FreeInt32Slice(leafScratch)
+		leafPosition = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(leafPosition)
 	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
@@ -280,18 +277,18 @@ func schedule(f *ssa.Func) {
 				edges = append(edges, edge{v, s})
 			}
 		}
-		if leafScratch != nil {
-			edges, leafEdges = extractLeafEdges(b.Values, edges, leafEdges, score, leafScratch)
+		// Compute inEdges for values in this block.
+		for _, e := range edges {
+			inEdges[e.y.ID]++
+		}
+		if leafPosition != nil {
+			edges, leafEdges = extractLeafEdges(edges, leafEdges, score, inEdges)
 		}
 
 		// Sort all the edges by source Value ID.
 		slices.SortFunc(edges, func(a, b edge) int {
 			return cmp.Compare(a.x.ID, b.x.ID)
 		})
-		// Compute inEdges for values in this block.
-		for _, e := range edges {
-			inEdges[e.y.ID]++
-		}
 
 		// Initialize priority queue with schedulable values.
 		priq.a = priq.a[:0]
@@ -332,7 +329,7 @@ func schedule(f *ssa.Func) {
 		if len(leafEdges) != 0 {
 			// All inEdges entries for this block are zero now. Reuse them
 			// for leaf targets.
-			placeLeaves(b.Values, leafEdges, leafScratch, inEdges)
+			placeLeaves(b.Values, leafEdges, leafPosition, inEdges)
 		}
 	}
 
@@ -385,38 +382,26 @@ func schedule(f *ssa.Func) {
 	f.Scheduled = true
 }
 
-// extractLeafEdges finds movable leaf groups: a ScoreDefault value with no
-// in-block arguments, together with any tuple selectors. It removes each
-// group's outgoing scheduling edges, letting the ordinary scheduler order the
-// rest of the block without leaves making their consumers artificially
-// unready. ScoreLeaf parks the disconnected groups at the end of this
-// provisional schedule.
-func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8, candidate []int32) ([]edge, []edge) {
-	for _, v := range values {
-		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
-			continue
-		}
-		leaf := true
-		for _, a := range v.Args {
-			if a.Block == v.Block {
-				leaf = false
-				break
-			}
-		}
-		if leaf {
-			candidate[v.ID] = -1
-		}
-	}
-
+// extractLeafEdges finds movable leaf groups directly in the scheduling
+// graph: a ScoreDefault value with no incoming edge, together with any tuple
+// selectors. It removes each group's outgoing edges, letting the ordinary
+// scheduler order the rest of the block without leaves making their consumers
+// artificially unready.
+func extractLeafEdges(edges, leafEdges []edge, score []int8, inEdges []int32) ([]edge, []edge) {
 	kept := edges[:0]
 	for _, e := range edges {
 		root := leafRoot(e.x)
-		if candidate[root.ID] == 0 || leafRoot(e.y) == root {
+		movable := score[root.ID] == ScoreDefault && !root.Type.IsResults() && inEdges[root.ID] == 0
+		if !movable || leafRoot(e.y) == root {
 			kept = append(kept, e)
 			continue
 		}
-		score[root.ID] = ScoreLeaf
 		leafEdges = append(leafEdges, edge{root, e.y})
+	}
+	// Adjust counts only after classifying every source, so removing one leaf
+	// cannot make its consumer look like another leaf.
+	for _, e := range leafEdges {
+		inEdges[e.y.ID]--
 	}
 	return kept, leafEdges
 }

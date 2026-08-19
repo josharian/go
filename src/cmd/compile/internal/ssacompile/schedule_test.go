@@ -57,6 +57,7 @@ func TestScheduleLeavesAtFirstUse(t *testing.T) {
 			Valu("leaf1", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
 			Valu("filler", ssaop.OpConst64, c.config.Types.Int64, 3, nil),
 			Valu("use", ssaop.OpAdd64, c.config.Types.Int64, 0, nil, "leaf1", "leaf0"),
+			Valu("next", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "use"),
 			Goto("exit")),
 		Bloc("exit",
 			Exit("mem")))
@@ -64,8 +65,12 @@ func TestScheduleLeavesAtFirstUse(t *testing.T) {
 	leaf0 := valueIndex(fun.values["leaf0"])
 	leaf1 := valueIndex(fun.values["leaf1"])
 	use := valueIndex(fun.values["use"])
+	next := valueIndex(fun.values["next"])
 	if min(leaf0, leaf1) != use-2 || max(leaf0, leaf1) != use-1 {
 		t.Errorf("leaves not immediately before use: leaf0 at %d, leaf1 at %d, use at %d", leaf0, leaf1, use)
+	}
+	if use+1 != next {
+		t.Errorf("consumer not scheduled before its use: use at %d, next at %d", use, next)
 	}
 }
 
