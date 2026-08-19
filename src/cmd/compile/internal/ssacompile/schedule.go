@@ -227,12 +227,12 @@ func schedule(f *ssa.Func) {
 
 	edges := make([]edge, 0, 64)
 	leafEdges := make([]edge, 0, 64)
-	var leafPosition, leafTarget []int32
+	// leafScratch marks candidate roots before scheduling and records
+	// provisional positions afterward.
+	var leafScratch []int32
 	if f.Config.Optimize {
-		leafPosition = f.Cache.AllocInt32Slice(f.NumValues())
-		defer f.Cache.FreeInt32Slice(leafPosition)
-		leafTarget = f.Cache.AllocInt32Slice(f.NumValues())
-		defer f.Cache.FreeInt32Slice(leafTarget)
+		leafScratch = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(leafScratch)
 	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
@@ -280,8 +280,8 @@ func schedule(f *ssa.Func) {
 				edges = append(edges, edge{v, s})
 			}
 		}
-		if leafTarget != nil {
-			edges, leafEdges = extractLeafEdges(b.Values, edges, leafEdges, score, leafTarget)
+		if leafScratch != nil {
+			edges, leafEdges = extractLeafEdges(b.Values, edges, leafEdges, score, leafScratch)
 		}
 
 		// Sort all the edges by source Value ID.
@@ -330,7 +330,9 @@ func schedule(f *ssa.Func) {
 			f.Fatalf("schedule does not include all values in block %s", b)
 		}
 		if len(leafEdges) != 0 {
-			placeLeaves(b.Values, leafEdges, leafPosition, leafTarget)
+			// All inEdges entries for this block are zero now. Reuse them
+			// for leaf targets.
+			placeLeaves(b.Values, leafEdges, leafScratch, inEdges)
 		}
 	}
 
@@ -389,7 +391,7 @@ func schedule(f *ssa.Func) {
 // rest of the block without leaves making their consumers artificially
 // unready. ScoreLeaf parks the disconnected groups at the end of this
 // provisional schedule.
-func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8, target []int32) ([]edge, []edge) {
+func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8, candidate []int32) ([]edge, []edge) {
 	for _, v := range values {
 		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
 			continue
@@ -402,14 +404,14 @@ func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8
 			}
 		}
 		if leaf {
-			target[v.ID] = -1 // candidate with no target yet
+			candidate[v.ID] = -1
 		}
 	}
 
 	kept := edges[:0]
 	for _, e := range edges {
-		root := leafGroup(e.x, target)
-		if root == nil || leafGroup(e.y, target) == root {
+		root := leafRoot(e.x)
+		if candidate[root.ID] == 0 || leafRoot(e.y) == root {
 			kept = append(kept, e)
 			continue
 		}
@@ -419,17 +421,13 @@ func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8
 	return kept, leafEdges
 }
 
-// leafGroup returns the candidate leaf containing v. Tuple selectors belong
-// to their generator's group. tightenTupleSelectors has already made them
-// unique and colocated.
-func leafGroup(v *ssa.Value, target []int32) *ssa.Value {
+// leafRoot returns the root of the possible leaf group containing v.
+// tightenTupleSelectors has already made selectors unique and colocated.
+func leafRoot(v *ssa.Value) *ssa.Value {
 	if v.Op == ssaop.OpSelect0 || v.Op == ssaop.OpSelect1 {
-		v = v.Args[0]
+		return v.Args[0]
 	}
-	if target[v.ID] != 0 {
-		return v
-	}
-	return nil
+	return v
 }
 
 // placeLeaves repairs the provisional schedule by moving each leaf group
@@ -444,13 +442,13 @@ func placeLeaves(values []*ssa.Value, leafEdges []edge, position, target []int32
 	for _, e := range leafEdges {
 		root := e.x
 		p := position[e.y.ID] + 1 // zero means no target
-		if target[root.ID] < 0 || p < target[root.ID] {
+		if target[root.ID] == 0 || p < target[root.ID] {
 			target[root.ID] = p
 		}
 	}
 	key := func(v *ssa.Value) int64 {
-		if root := leafGroup(v, target); root != nil && target[root.ID] > 0 {
-			return 2 * int64(target[root.ID]-1)
+		if p := target[leafRoot(v).ID]; p != 0 {
+			return 2 * int64(p-1)
 		}
 		return 2*int64(position[v.ID]) + 1
 	}
