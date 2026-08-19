@@ -234,11 +234,11 @@ func schedule(f *ssa.Func) {
 	edges := make([]edge, 0, 64)
 
 	// Scratch space for sinkLeaves, indexed by value ID.
-	var leafGroup []*ssa.Value
+	var leafLeader []*ssa.Value
 	var schedPos, sinkTo []int32
 	if f.Config.Optimize {
-		leafGroup = f.Cache.AllocValueSlice(f.NumValues())
-		defer f.Cache.FreeValueSlice(leafGroup)
+		leafLeader = f.Cache.AllocValueSlice(f.NumValues())
+		defer f.Cache.FreeValueSlice(leafLeader)
 		schedPos = f.Cache.AllocInt32Slice(f.NumValues())
 		defer f.Cache.FreeInt32Slice(schedPos)
 		sinkTo = f.Cache.AllocInt32Slice(f.NumValues())
@@ -337,7 +337,7 @@ func schedule(f *ssa.Func) {
 		}
 
 		if f.Config.Optimize {
-			sinkLeaves(b, edges, score, leafGroup, schedPos, sinkTo)
+			sinkLeaves(b, edges, score, leafLeader, schedPos, sinkTo)
 		}
 	}
 
@@ -419,8 +419,8 @@ func schedule(f *ssa.Func) {
 // because a selector is never a demand - it uses only its tuple, and
 // load-store edges target the value that consumes the memory, which is the
 // tuple or call itself, never one of its selectors.
-func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, pos, sinkTo []int32) {
-	// group, pos, and sinkTo are zeroed scratch space indexed by value ID.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, leader []*ssa.Value, pos, sinkTo []int32) {
+	// leader, pos, and sinkTo are zeroed scratch space indexed by value ID.
 	// Value IDs are unique across the function and all reads below are of
 	// values in b, so entries written for other blocks are never observed
 	// and the slices need no per-block clearing.
@@ -439,7 +439,7 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 			}
 		}
 		if leaf {
-			group[v.ID] = v
+			leader[v.ID] = v
 			nleaf++
 		}
 	}
@@ -452,8 +452,8 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 		}
 		// tightenTupleSelectors has ensured that a selector is unique
 		// and lives in its tuple's block.
-		if t := v.Args[0]; group[t.ID] != nil {
-			group[v.ID] = t
+		if t := v.Args[0]; leader[t.ID] != nil {
+			leader[v.ID] = t
 		}
 	}
 
@@ -466,12 +466,12 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 	// since a demand always comes after the leaf it demands.
 	sink := false
 	for _, e := range edges {
-		leader := group[e.x.ID]
-		if leader == nil || group[e.y.ID] == leader {
+		root := leader[e.x.ID]
+		if root == nil || leader[e.y.ID] == root {
 			continue
 		}
-		if p := pos[e.y.ID]; sinkTo[leader.ID] == 0 || p < sinkTo[leader.ID] {
-			sinkTo[leader.ID] = p
+		if p := pos[e.y.ID]; sinkTo[root.ID] == 0 || p < sinkTo[root.ID] {
+			sinkTo[root.ID] = p
 			sink = true
 		}
 	}
@@ -482,7 +482,7 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 	// Leave groups that would move less than minLeafSinkDistance alone.
 	sink = false
 	for _, v := range b.Values {
-		if group[v.ID] != v || sinkTo[v.ID] == 0 {
+		if leader[v.ID] != v || sinkTo[v.ID] == 0 {
 			continue
 		}
 		if sinkTo[v.ID]-pos[v.ID] < minLeafSinkDistance {
@@ -502,8 +502,8 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 	// schedule order, before the demand. Groups without a demand stay put;
 	// so do their selectors, whose keys equal their positions.
 	key := func(v *ssa.Value) int32 {
-		if leader := group[v.ID]; leader != nil && sinkTo[leader.ID] != 0 {
-			return sinkTo[leader.ID]
+		if root := leader[v.ID]; root != nil && sinkTo[root.ID] != 0 {
+			return sinkTo[root.ID]
 		}
 		return pos[v.ID]
 	}
