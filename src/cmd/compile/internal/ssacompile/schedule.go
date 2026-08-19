@@ -92,6 +92,11 @@ func (h ValHeap) Less(i, j int) bool {
 	return x.ID < y.ID
 }
 
+// An edge represents a scheduling constraint that x must appear before y in the schedule.
+type edge struct {
+	x, y *ssa.Value
+}
+
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
 // will appear in the assembly output. For now it generates a
@@ -219,11 +224,19 @@ func schedule(f *ssa.Func) {
 	}
 	priq.score = score
 
-	// An edge represents a scheduling constraint that x must appear before y in the schedule.
-	type edge struct {
-		x, y *ssa.Value
-	}
 	edges := make([]edge, 0, 64)
+
+	// Scratch space for sinkLeaves, indexed by value ID.
+	var leafGroup []*ssa.Value
+	var schedPos, sinkTo []int32
+	if f.Config.Optimize {
+		leafGroup = f.Cache.AllocValueSlice(f.NumValues())
+		defer f.Cache.FreeValueSlice(leafGroup)
+		schedPos = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(schedPos)
+		sinkTo = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(sinkTo)
+	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
 	// i.e. inEdges[y.ID] = |e in edges where e.y == y and e.x is not in the schedule yet|.
@@ -315,6 +328,10 @@ func schedule(f *ssa.Func) {
 		if len(b.Values) != nv {
 			f.Fatalf("schedule does not include all values in block %s", b)
 		}
+
+		if f.Config.Optimize {
+			sinkLeaves(b, edges, score, leafGroup, schedPos, sinkTo)
+		}
 	}
 
 	// Remove SPanchored now that we've scheduled.
@@ -364,6 +381,109 @@ func schedule(f *ssa.Func) {
 	}
 
 	f.Scheduled = true
+}
+
+// sinkLeaves improves b's schedule, in which edges holds the scheduling constraints.
+// It sinks each leaf value down the schedule to immediately before the first
+// value that must come after it.
+//
+// A leaf - a ScoreDefault value with no arguments in b - has no scheduling
+// constraints above it, so the scheduler places it by heuristic priority
+// alone, which can leave it arbitrarily far above its first use, making its
+// live range needlessly long. (Source position is the dominant heuristic, and
+// positions in different files compare by file index, so leaves inlined from
+// another file sort as one clump.) Sinking each leaf to the first value that
+// demands it - a use, or a store that must not precede it - establishes a
+// simple invariant: no leaf is live before its first use in its block.
+//
+// A tuple-producing leaf such as a load-pair op moves as a unit with its
+// selectors, which the scheduler placed immediately after it and which must
+// remain there. An edge internal to such a group is no constraint on the
+// group itself, so only edges leaving the group demand it.
+//
+// Sinking is safe because no edge enters a leaf's group from outside:
+// a leaf has no arguments in b, a selector's only argument is its tuple, and
+// members of a group never produce memory (a memory-producing value scores
+// ScoreMemory, not ScoreDefault), so they are targets of no load-store edge.
+// Moving a group down to its first demand thus preserves every edge.
+// Nor can sinking separate some other tuple from its selectors, which must
+// stay immediately after it: a group is never inserted just above a selector,
+// because a selector is never a demand - it uses only its tuple, and
+// load-store edges target the value that consumes the memory, which is the
+// tuple or call itself, never one of its selectors.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, pos, sinkTo []int32) {
+	// group, pos, and sinkTo are zeroed scratch space indexed by value ID.
+	// Value IDs are unique across the function and all reads below are of
+	// values in b, so entries written for other blocks are never observed
+	// and the slices need no per-block clearing.
+
+	// Identify leaves and group each tuple-producing leaf with its selectors.
+	nleaf := 0
+	for _, v := range b.Values {
+		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
+			continue
+		}
+		leaf := true
+		for _, a := range v.Args {
+			if a.Block == b {
+				leaf = false
+				break
+			}
+		}
+		if leaf {
+			group[v.ID] = v
+			nleaf++
+		}
+	}
+	if nleaf == 0 {
+		return
+	}
+	for _, v := range b.Values {
+		if v.Op != ssaop.OpSelect0 && v.Op != ssaop.OpSelect1 {
+			continue
+		}
+		if t := v.Args[0]; t.Block == b && group[t.ID] != nil {
+			group[v.ID] = t
+		}
+	}
+
+	for i, v := range b.Values {
+		pos[v.ID] = int32(i)
+	}
+
+	// Find each group's first demand: the earliest scheduled value that an
+	// edge orders after the group. Zero means no demand; it is unambiguous,
+	// since a demand always comes after the leaf it demands.
+	sink := false
+	for _, e := range edges {
+		leader := group[e.x.ID]
+		if leader == nil || group[e.y.ID] == leader {
+			continue
+		}
+		if p := pos[e.y.ID]; sinkTo[leader.ID] == 0 || p < sinkTo[leader.ID] {
+			sinkTo[leader.ID] = p
+			sink = true
+		}
+	}
+	if !sink {
+		return
+	}
+
+	// Re-sort the schedule, keying each demanded group by its first demand
+	// and everything else by its current position. Sorting stably slides
+	// each group down to just above its demand: group members compare equal
+	// to their demand and to each other, and stability keeps them in
+	// schedule order, before the demand. Groups without a demand stay put;
+	// so do their selectors, whose keys equal their positions.
+	key := func(v *ssa.Value) int32 {
+		if leader := group[v.ID]; leader != nil && sinkTo[leader.ID] != 0 {
+			return sinkTo[leader.ID]
+		}
+		return pos[v.ID]
+	}
+	slices.SortStableFunc(b.Values, func(v, w *ssa.Value) int {
+		return cmp.Compare(key(v), key(w))
+	})
 }
 
 // storeOrder orders values with respect to stores. That is,

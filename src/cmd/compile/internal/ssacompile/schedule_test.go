@@ -39,6 +39,38 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
+func TestScheduleSinkLeaves(t *testing.T) {
+	// Two leaf constants, each with one use. The scheduler's heap
+	// heuristics issue both constants before either use; sinking must
+	// place each constant immediately before its use instead.
+	c := testConfig(t)
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("leaf", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
+			Valu("use", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf"),
+			Valu("leaf2", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
+			Valu("use2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf2"),
+			Goto("exit")),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+	idx := func(v *ssa.Value) int {
+		for i, w := range v.Block.Values {
+			if w == v {
+				return i
+			}
+		}
+		return -1
+	}
+	for _, pair := range [][2]string{{"leaf", "use"}, {"leaf2", "use2"}} {
+		leaf, use := fun.values[pair[0]], fun.values[pair[1]]
+		if i, j := idx(leaf), idx(use); i+1 != j {
+			t.Errorf("%s not immediately before its first use: %s at %d, %s at %d", pair[0], pair[0], i, pair[1], j)
+		}
+	}
+}
+
 func isSingleLiveMem(f *ssa.Func) bool {
 	for _, b := range f.Blocks {
 		var liveMem *ssa.Value
