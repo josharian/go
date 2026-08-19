@@ -55,19 +55,78 @@ func TestScheduleSinkLeaves(t *testing.T) {
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
-	idx := func(v *ssa.Value) int {
-		for i, w := range v.Block.Values {
-			if w == v {
-				return i
-			}
-		}
-		return -1
-	}
 	for _, pair := range [][2]string{{"leaf", "use"}, {"leaf2", "use2"}} {
 		leaf, use := fun.values[pair[0]], fun.values[pair[1]]
-		if i, j := idx(leaf), idx(use); i+1 != j {
+		if i, j := valueIndex(leaf), valueIndex(use); i+1 != j {
 			t.Errorf("%s not immediately before its first use: %s at %d, %s at %d", pair[0], pair[0], i, pair[1], j)
 		}
+	}
+}
+
+func valueIndex(v *ssa.Value) int {
+	for i, w := range v.Block.Values {
+		if w == v {
+			return i
+		}
+	}
+	return -1
+}
+
+func TestScheduleSinkLeafTuple(t *testing.T) {
+	c := testConfig(t)
+	u64 := c.config.Types.UInt64
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("x", ssaop.OpConst64, u64, 1, nil),
+			Valu("y", ssaop.OpConst64, u64, 2, nil),
+			Valu("carry", ssaop.OpConst64, u64, 0, nil),
+			Goto("body")),
+		Bloc("body",
+			Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
+			Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
+			Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
+			Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
+			Valu("filler", ssaop.OpNeg64, u64, 0, nil, "seed"),
+			Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
+			Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
+			Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
+			Goto("exit")),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+
+	tuple := valueIndex(fun.values["tuple"])
+	sel0 := valueIndex(fun.values["sel0"])
+	sel1 := valueIndex(fun.values["sel1"])
+	use := min(valueIndex(fun.values["use0"]), valueIndex(fun.values["use1"]))
+	if tuple+1 != sel0 || sel0+1 != sel1 || sel1+1 != use {
+		t.Errorf("tuple group not immediately before its first use: tuple at %d, selectors at %d and %d, use at %d", tuple, sel0, sel1, use)
+	}
+}
+
+func TestScheduleSinkLeafBeforeStore(t *testing.T) {
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("ptr", ssaop.OpConst64, i64, 0xABCD, nil),
+			Valu("value", ssaop.OpConst64, i64, 12, nil),
+			Goto("body")),
+		Bloc("body",
+			Valu("load", ssaop.OpLoad, i64, 0, nil, "ptr", "mem"),
+			Valu("store", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "value", "mem"),
+			Valu("use", ssaop.OpNeg64, i64, 0, nil, "load"),
+			Valu("store2", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "use", "store"),
+			Goto("exit")),
+		Bloc("exit",
+			Exit("store2")))
+	schedule(fun.f)
+
+	load, store, use := valueIndex(fun.values["load"]), valueIndex(fun.values["store"]), valueIndex(fun.values["use"])
+	if load+1 != store || store >= use {
+		t.Errorf("load not immediately before following store: load at %d, store at %d, use at %d", load, store, use)
 	}
 }
 

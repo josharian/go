@@ -442,7 +442,9 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 		if v.Op != ssaop.OpSelect0 && v.Op != ssaop.OpSelect1 {
 			continue
 		}
-		if t := v.Args[0]; t.Block == b && group[t.ID] != nil {
+		// tightenTupleSelectors has ensured that a selector is unique
+		// and lives in its tuple's block.
+		if t := v.Args[0]; group[t.ID] != nil {
 			group[v.ID] = t
 		}
 	}
