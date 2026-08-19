@@ -227,15 +227,15 @@ func schedule(f *ssa.Func) {
 
 	edges := make([]edge, 0, 64)
 	leafEdges := make([]edge, 0, 64)
-	var leafOwner, leafTarget []*ssa.Value
-	var leafPosition []int32
+	var leafLeader []*ssa.Value
+	var leafPosition, leafTarget []int32
 	if f.Config.Optimize {
-		leafOwner = f.Cache.AllocValueSlice(f.NumValues())
-		defer f.Cache.FreeValueSlice(leafOwner)
-		leafTarget = f.Cache.AllocValueSlice(f.NumValues())
-		defer f.Cache.FreeValueSlice(leafTarget)
+		leafLeader = f.Cache.AllocValueSlice(f.NumValues())
+		defer f.Cache.FreeValueSlice(leafLeader)
 		leafPosition = f.Cache.AllocInt32Slice(f.NumValues())
 		defer f.Cache.FreeInt32Slice(leafPosition)
+		leafTarget = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(leafTarget)
 	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
@@ -283,8 +283,8 @@ func schedule(f *ssa.Func) {
 				edges = append(edges, edge{v, s})
 			}
 		}
-		if leafOwner != nil {
-			edges, leafEdges = extractLeafEdges(b.Values, edges, leafEdges, score, leafOwner)
+		if leafLeader != nil {
+			edges, leafEdges = extractLeafEdges(b.Values, edges, leafEdges, score, leafLeader)
 		}
 
 		// Sort all the edges by source Value ID.
@@ -335,7 +335,7 @@ func schedule(f *ssa.Func) {
 		if len(leafEdges) != 0 {
 			// All inEdges entries for this block are zero now. Reuse them to
 			// record the order in which leaf groups are demanded.
-			placeLeaves(b.Values, leafEdges, leafOwner, leafTarget, leafPosition, inEdges)
+			placeLeaves(b.Values, leafEdges, leafLeader, leafPosition, leafTarget, inEdges)
 		}
 	}
 
@@ -394,7 +394,7 @@ func schedule(f *ssa.Func) {
 // rest of the block without leaves making their consumers artificially
 // unready. ScoreLeaf parks the disconnected groups at the end of this
 // provisional schedule.
-func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8, owner []*ssa.Value) ([]edge, []edge) {
+func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8, leader []*ssa.Value) ([]edge, []edge) {
 	for _, v := range values {
 		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
 			continue
@@ -407,7 +407,7 @@ func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8
 			}
 		}
 		if leaf {
-			owner[v.ID] = v
+			leader[v.ID] = v
 		}
 	}
 	// tightenTupleSelectors has already made selectors unique and colocated.
@@ -415,15 +415,15 @@ func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8
 		if v.Op != ssaop.OpSelect0 && v.Op != ssaop.OpSelect1 {
 			continue
 		}
-		if root := owner[v.Args[0].ID]; root != nil && root.Block == v.Block {
-			owner[v.ID] = root
+		if root := leader[v.Args[0].ID]; root != nil {
+			leader[v.ID] = root
 		}
 	}
 
 	kept := edges[:0]
 	for _, e := range edges {
-		root := owner[e.x.ID]
-		if root == nil || root.Block != e.x.Block || owner[e.y.ID] == root {
+		root := leader[e.x.ID]
+		if root == nil || leader[e.y.ID] == root {
 			kept = append(kept, e)
 			continue
 		}
@@ -438,28 +438,29 @@ func extractLeafEdges(values []*ssa.Value, edges, leafEdges []edge, score []int8
 // restores every extracted edge. It cannot disturb any other edge: a group has
 // no incoming edge from the rest of the block, the sort is stable for all
 // non-leaf values, and it keeps each tuple before its selectors.
-func placeLeaves(values []*ssa.Value, leafEdges []edge, owner, target []*ssa.Value, position, demand []int32) {
+func placeLeaves(values []*ssa.Value, leafEdges []edge, leader []*ssa.Value, position, target, demand []int32) {
 	for i, v := range values {
 		position[v.ID] = int32(i)
 	}
 	for _, e := range leafEdges {
-		root := owner[e.x.ID]
-		if target[root.ID] == nil || position[e.y.ID] < position[target[root.ID].ID] {
-			target[root.ID] = e.y
+		root := leader[e.x.ID]
+		p := position[e.y.ID] + 1 // zero means no target
+		if target[root.ID] == 0 || p < target[root.ID] {
+			target[root.ID] = p
 		}
 	}
 	// Record the order in which the ordinary edge builder encountered groups
 	// demanded by the same target. This is the order in which an on-demand
 	// scheduler would emit them.
 	for i, e := range leafEdges {
-		root := owner[e.x.ID]
-		if target[root.ID] == e.y && demand[root.ID] == 0 {
+		root := leader[e.x.ID]
+		if target[root.ID] == position[e.y.ID]+1 && demand[root.ID] == 0 {
 			demand[root.ID] = int32(i + 1)
 		}
 	}
 	slices.SortStableFunc(values, func(a, b *ssa.Value) int {
 		key := func(v *ssa.Value) (at, afterLeaves, demandOrder, memberOrder int32) {
-			if root := owner[v.ID]; root != nil && target[root.ID] != nil {
+			if root := leader[v.ID]; root != nil && target[root.ID] != 0 {
 				member := int32(0)
 				switch v.Op {
 				case ssaop.OpSelect0:
@@ -467,7 +468,7 @@ func placeLeaves(values []*ssa.Value, leafEdges []edge, owner, target []*ssa.Val
 				case ssaop.OpSelect1:
 					member = 2
 				}
-				return position[target[root.ID].ID], 0, demand[root.ID], member
+				return target[root.ID] - 1, 0, demand[root.ID], member
 			}
 			return position[v.ID], 1, 0, 0
 		}
