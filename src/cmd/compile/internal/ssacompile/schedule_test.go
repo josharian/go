@@ -39,10 +39,19 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
+// setMinLeafSinkDistance overrides the sink distance threshold, so that
+// small test functions exercise sinking (or, with a large value, its absence).
+func setMinLeafSinkDistance(t *testing.T, d int32) {
+	old := minLeafSinkDistance
+	minLeafSinkDistance = d
+	t.Cleanup(func() { minLeafSinkDistance = old })
+}
+
 func TestScheduleSinkLeaves(t *testing.T) {
 	// Two leaf constants, each with one use. The scheduler's heap
 	// heuristics issue both constants before either use; sinking must
 	// place each constant immediately before its use instead.
+	setMinLeafSinkDistance(t, 1)
 	c := testConfig(t)
 	fun := c.Fun("entry",
 		Bloc("entry",
@@ -72,7 +81,29 @@ func valueIndex(v *ssa.Value) int {
 	return -1
 }
 
+func TestScheduleSinkLeavesMinDistance(t *testing.T) {
+	// With a sink distance threshold larger than the block,
+	// leaves stay where the heap heuristics put them.
+	setMinLeafSinkDistance(t, 100)
+	c := testConfig(t)
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("leaf", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
+			Valu("use", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf"),
+			Valu("leaf2", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
+			Valu("use2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf2"),
+			Goto("exit")),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+	if i, j := valueIndex(fun.values["leaf"]), valueIndex(fun.values["use"]); i+1 == j {
+		t.Errorf("leaf sunk to its use despite the distance threshold: leaf at %d, use at %d", i, j)
+	}
+}
+
 func TestScheduleSinkLeafTuple(t *testing.T) {
+	setMinLeafSinkDistance(t, 1)
 	c := testConfig(t)
 	u64 := c.config.Types.UInt64
 	fun := c.Fun("entry",
@@ -106,6 +137,7 @@ func TestScheduleSinkLeafTuple(t *testing.T) {
 }
 
 func TestScheduleSinkLeafBeforeStore(t *testing.T) {
+	setMinLeafSinkDistance(t, 1)
 	c := testConfig(t)
 	i64 := c.config.Types.Int64
 	fun := c.Fun("entry",

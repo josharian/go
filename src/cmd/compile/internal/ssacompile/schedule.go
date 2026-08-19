@@ -97,6 +97,13 @@ type edge struct {
 	x, y *ssa.Value
 }
 
+// minLeafSinkDistance is the minimum number of schedule positions a leaf
+// must move for sinkLeaves to bother. Short sinks cannot relieve much
+// register pressure, and issuing a leaf right at its use can cost latency
+// that an eager schedule would have hidden by starting it early.
+// A variable so that tests of small functions can lower it.
+var minLeafSinkDistance = int32(8)
+
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
 // will appear in the assembly output. For now it generates a
@@ -394,7 +401,8 @@ func schedule(f *ssa.Func) {
 // positions in different files compare by file index, so leaves inlined from
 // another file sort as one clump.) Sinking each leaf to the first value that
 // demands it - a use, or a store that must not precede it - establishes a
-// simple invariant: no leaf is live before its first use in its block.
+// simple invariant: no leaf is live for more than minLeafSinkDistance values
+// before its first use in its block.
 //
 // A tuple-producing leaf such as a load-pair op moves as a unit with its
 // selectors, which the scheduler placed immediately after it and which must
@@ -464,6 +472,22 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 		}
 		if p := pos[e.y.ID]; sinkTo[leader.ID] == 0 || p < sinkTo[leader.ID] {
 			sinkTo[leader.ID] = p
+			sink = true
+		}
+	}
+	if !sink {
+		return
+	}
+
+	// Leave groups that would move less than minLeafSinkDistance alone.
+	sink = false
+	for _, v := range b.Values {
+		if group[v.ID] != v || sinkTo[v.ID] == 0 {
+			continue
+		}
+		if sinkTo[v.ID]-pos[v.ID] < minLeafSinkDistance {
+			sinkTo[v.ID] = 0
+		} else {
 			sink = true
 		}
 	}
