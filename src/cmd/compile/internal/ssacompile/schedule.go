@@ -101,7 +101,7 @@ type edge struct {
 // must move for sinkLeaves to bother. Short sinks cannot relieve much
 // register pressure, and issuing a leaf right at its use can cost latency
 // that an eager schedule would have hidden by starting it early.
-const minLeafSinkDistance = int32(8)
+const minLeafSinkDistance = int32(32)
 
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
