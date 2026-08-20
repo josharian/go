@@ -5,6 +5,7 @@
 package ssacompile
 
 import (
+	"fmt"
 	"testing"
 
 	"cmd/compile/internal/ssa"
@@ -48,23 +49,30 @@ func valueIndex(v *ssa.Value) int {
 	return -1
 }
 
+func appendLongNegChain(values []any, typ *types.Type, arg string) []any {
+	for i := range minLeafSinkDistance {
+		name := fmt.Sprintf("filler%d", i)
+		values = append(values, Valu(name, ssaop.OpNeg64, typ, 0, nil, arg))
+		arg = name
+	}
+	return values
+}
+
 func TestScheduleLeavesAtFirstUse(t *testing.T) {
 	c := testConfig(t)
+	values := []any{
+		Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+		Valu("leaf0", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
+		Valu("leaf1", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
+		Valu("seed", ssaop.OpConst64, c.config.Types.Int64, 3, nil),
+	}
+	values = appendLongNegChain(values, c.config.Types.Int64, "seed")
+	values = append(values,
+		Valu("use", ssaop.OpAdd64, c.config.Types.Int64, 0, nil, "leaf1", "leaf0"),
+		Valu("next", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "use"),
+		Goto("exit"))
 	fun := c.Fun("entry",
-		Bloc("entry",
-			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
-			Valu("leaf0", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
-			Valu("leaf1", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
-			Valu("seed", ssaop.OpConst64, c.config.Types.Int64, 3, nil),
-			Valu("filler0", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "seed"),
-			Valu("filler1", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler0"),
-			Valu("filler2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler1"),
-			Valu("filler3", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler2"),
-			Valu("filler4", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler3"),
-			Valu("filler5", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler4"),
-			Valu("use", ssaop.OpAdd64, c.config.Types.Int64, 0, nil, "leaf1", "leaf0"),
-			Valu("next", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "use"),
-			Goto("exit")),
+		Bloc("entry", values...),
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
@@ -104,6 +112,18 @@ func TestScheduleLeavesKeepShortLead(t *testing.T) {
 func TestScheduleSinkLeafTuple(t *testing.T) {
 	c := testConfig(t)
 	u64 := c.config.Types.UInt64
+	body := []any{
+		Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
+		Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
+		Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
+		Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
+	}
+	body = appendLongNegChain(body, u64, "seed")
+	body = append(body,
+		Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
+		Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
+		Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
+		Goto("exit"))
 	fun := c.Fun("entry",
 		Bloc("entry",
 			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
@@ -111,28 +131,7 @@ func TestScheduleSinkLeafTuple(t *testing.T) {
 			Valu("y", ssaop.OpConst64, u64, 2, nil),
 			Valu("carry", ssaop.OpConst64, u64, 0, nil),
 			Goto("body")),
-		Bloc("body",
-			Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
-			Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
-			Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
-			Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
-			Valu("filler0", ssaop.OpNeg64, u64, 0, nil, "seed"),
-			Valu("filler1", ssaop.OpNeg64, u64, 0, nil, "filler0"),
-			Valu("filler2", ssaop.OpNeg64, u64, 0, nil, "filler1"),
-			Valu("filler3", ssaop.OpNeg64, u64, 0, nil, "filler2"),
-			Valu("filler4", ssaop.OpNeg64, u64, 0, nil, "filler3"),
-			Valu("filler5", ssaop.OpNeg64, u64, 0, nil, "filler4"),
-			Valu("filler6", ssaop.OpNeg64, u64, 0, nil, "filler5"),
-			Valu("filler7", ssaop.OpNeg64, u64, 0, nil, "filler6"),
-			Valu("filler8", ssaop.OpNeg64, u64, 0, nil, "filler7"),
-			Valu("filler9", ssaop.OpNeg64, u64, 0, nil, "filler8"),
-			Valu("filler10", ssaop.OpNeg64, u64, 0, nil, "filler9"),
-			Valu("filler11", ssaop.OpNeg64, u64, 0, nil, "filler10"),
-			Valu("filler12", ssaop.OpNeg64, u64, 0, nil, "filler11"),
-			Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
-			Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
-			Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
-			Goto("exit")),
+		Bloc("body", body...),
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
