@@ -55,7 +55,13 @@ func TestScheduleLeavesAtFirstUse(t *testing.T) {
 			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
 			Valu("leaf0", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
 			Valu("leaf1", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
-			Valu("filler", ssaop.OpConst64, c.config.Types.Int64, 3, nil),
+			Valu("seed", ssaop.OpConst64, c.config.Types.Int64, 3, nil),
+			Valu("filler0", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "seed"),
+			Valu("filler1", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler0"),
+			Valu("filler2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler1"),
+			Valu("filler3", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler2"),
+			Valu("filler4", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler3"),
+			Valu("filler5", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "filler4"),
 			Valu("use", ssaop.OpAdd64, c.config.Types.Int64, 0, nil, "leaf1", "leaf0"),
 			Valu("next", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "use"),
 			Goto("exit")),
@@ -69,8 +75,29 @@ func TestScheduleLeavesAtFirstUse(t *testing.T) {
 	if min(leaf0, leaf1) != use-2 || max(leaf0, leaf1) != use-1 {
 		t.Errorf("leaves not immediately before use: leaf0 at %d, leaf1 at %d, use at %d", leaf0, leaf1, use)
 	}
-	if use+1 != next {
+	if use >= next {
 		t.Errorf("consumer not scheduled before its use: use at %d, next at %d", use, next)
+	}
+}
+
+func TestScheduleLeavesKeepShortLead(t *testing.T) {
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("leaf", ssaop.OpConst64, i64, 1, nil),
+			Valu("seed", ssaop.OpConst64, i64, 2, nil),
+			Valu("filler0", ssaop.OpNeg64, i64, 0, nil, "seed"),
+			Valu("filler1", ssaop.OpNeg64, i64, 0, nil, "filler0"),
+			Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+			Goto("exit")),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+	leaf, use := valueIndex(fun.values["leaf"]), valueIndex(fun.values["use"])
+	if leaf >= use || leaf+1 == use {
+		t.Errorf("short-lived leaf moved: leaf at %d, use at %d", leaf, use)
 	}
 }
 
@@ -89,7 +116,12 @@ func TestScheduleSinkLeafTuple(t *testing.T) {
 			Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
 			Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
 			Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
-			Valu("filler", ssaop.OpNeg64, u64, 0, nil, "seed"),
+			Valu("filler0", ssaop.OpNeg64, u64, 0, nil, "seed"),
+			Valu("filler1", ssaop.OpNeg64, u64, 0, nil, "filler0"),
+			Valu("filler2", ssaop.OpNeg64, u64, 0, nil, "filler1"),
+			Valu("filler3", ssaop.OpNeg64, u64, 0, nil, "filler2"),
+			Valu("filler4", ssaop.OpNeg64, u64, 0, nil, "filler3"),
+			Valu("filler5", ssaop.OpNeg64, u64, 0, nil, "filler4"),
 			Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
 			Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
 			Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),

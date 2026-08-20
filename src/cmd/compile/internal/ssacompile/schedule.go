@@ -41,6 +41,11 @@ type edge struct {
 	x, y *ssa.Value
 }
 
+// minLeafScheduleDistance is the minimum number of schedule positions a leaf
+// must move before it is worth shortening the leaf's live range. A shorter
+// move relieves little register pressure and may expose instruction latency.
+const minLeafScheduleDistance = int32(8)
+
 func (h ValHeap) Len() int      { return len(h.a) }
 func (h ValHeap) Swap(i, j int) { a := h.a; a[i], a[j] = a[j], a[i] }
 
@@ -277,23 +282,17 @@ func schedule(f *ssa.Func) {
 				edges = append(edges, edge{v, s})
 			}
 		}
-		// Compute inEdges for values in this block.
-		for _, e := range edges {
-			inEdges[e.y.ID]++
-		}
-		if leafPosition != nil {
-			edges, leafEdges = extractLeafEdges(edges, leafEdges, score, inEdges)
-		}
-
 		// Sort all the edges by source Value ID.
 		slices.SortFunc(edges, func(a, b edge) int {
 			return cmp.Compare(a.x.ID, b.x.ID)
 		})
 
 		scheduleBlock(b, edges, inEdges, priq)
+		if leafPosition != nil {
+			edges, leafEdges = extractLeafEdges(b, edges, leafEdges, score, leafPosition, inEdges)
+		}
 		if len(leafEdges) != 0 {
-			// All inEdges entries for this block are zero now. Reuse them
-			// for leaf targets.
+			scheduleBlock(b, edges, inEdges, priq)
 			placeLeaves(b.Values, leafEdges, leafPosition, inEdges)
 		}
 	}
@@ -348,9 +347,11 @@ func schedule(f *ssa.Func) {
 }
 
 // scheduleBlock produces a schedule from edges, which must be sorted by
-// source ID. inEdges holds the number of unscheduled predecessors of each
-// value on entry and is zero again on return.
+// source ID. inEdges is zero on entry and return.
 func scheduleBlock(b *ssa.Block, edges []edge, inEdges []int32, priq *ValHeap) {
+	for _, e := range edges {
+		inEdges[e.y.ID]++
+	}
 	priq.a = priq.a[:0]
 	for _, v := range b.Values {
 		if inEdges[v.ID] == 0 {
@@ -384,26 +385,59 @@ func scheduleBlock(b *ssa.Block, edges []edge, inEdges []int32, priq *ValHeap) {
 	}
 }
 
-// extractLeafEdges finds movable leaf groups directly in the scheduling
-// graph: a ScoreDefault value with no incoming edge, together with any tuple
-// selectors. It removes each group's outgoing edges, letting the ordinary
-// scheduler order the rest of the block without leaves making their consumers
-// artificially unready.
-func extractLeafEdges(edges, leafEdges []edge, score []int8, inEdges []int32) ([]edge, []edge) {
+// extractLeafEdges finds leaf groups that the eager schedule placed far from
+// their first demand. It removes each group's outgoing edges, letting the
+// ordinary scheduler reorder the rest of the block without those leaves
+// making their consumers artificially unready.
+func extractLeafEdges(b *ssa.Block, edges, leafEdges []edge, score []int8, position, target []int32) ([]edge, []edge) {
+	// position and target are zeroed scratch space indexed by value ID.
+	// Mark candidate roots. A leaf has no scheduling edge entering it: it has
+	// no argument in this block, and ScoreDefault excludes memory values that
+	// could be targets of load-store edges.
+	for i, v := range b.Values {
+		position[v.ID] = int32(i)
+		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
+			continue
+		}
+		leaf := true
+		for _, a := range v.Args {
+			if a.Block == b {
+				leaf = false
+				break
+			}
+		}
+		if leaf {
+			target[v.ID] = -1
+		}
+	}
+
+	// Find each candidate's earliest external demand in the eager schedule.
+	for _, e := range edges {
+		root := leafRoot(e.x)
+		if target[root.ID] == 0 || leafRoot(e.y) == root {
+			continue
+		}
+		if p := position[e.y.ID]; target[root.ID] < 0 || p < target[root.ID] {
+			target[root.ID] = p
+		}
+	}
+	for _, v := range b.Values {
+		if target[v.ID] <= 0 || target[v.ID]-position[v.ID] < minLeafScheduleDistance {
+			target[v.ID] = 0
+		}
+	}
+
 	kept := edges[:0]
 	for _, e := range edges {
 		root := leafRoot(e.x)
-		movable := score[root.ID] == ScoreDefault && !root.Type.IsResults() && inEdges[root.ID] == 0
-		if !movable || leafRoot(e.y) == root {
+		if target[root.ID] == 0 || leafRoot(e.y) == root {
 			kept = append(kept, e)
 			continue
 		}
 		leafEdges = append(leafEdges, edge{root, e.y})
 	}
-	// Adjust counts only after classifying every source, so removing one leaf
-	// cannot make its consumer look like another leaf.
-	for _, e := range leafEdges {
-		inEdges[e.y.ID]--
+	for _, v := range b.Values {
+		target[v.ID] = 0
 	}
 	return kept, leafEdges
 }
