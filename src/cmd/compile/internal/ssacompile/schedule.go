@@ -41,10 +41,10 @@ type edge struct {
 	x, y *ssa.Value
 }
 
-// minLeafScheduleDistance is the minimum number of schedule positions a leaf
+// minLeafSinkDistance is the minimum number of schedule positions a leaf
 // must move before it is worth shortening the leaf's live range. A shorter
 // move relieves little register pressure and may expose instruction latency.
-const minLeafScheduleDistance = int32(8)
+const minLeafSinkDistance = int32(8)
 
 func (h ValHeap) Len() int      { return len(h.a) }
 func (h ValHeap) Swap(i, j int) { a := h.a; a[i], a[j] = a[j], a[i] }
@@ -230,11 +230,10 @@ func schedule(f *ssa.Func) {
 	priq.score = score
 
 	edges := make([]edge, 0, 64)
-	leafEdges := make([]edge, 0, 64)
-	var leafPosition []int32
+	var schedPos []int32
 	if f.Config.Optimize {
-		leafPosition = f.Cache.AllocInt32Slice(f.NumValues())
-		defer f.Cache.FreeInt32Slice(leafPosition)
+		schedPos = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(schedPos)
 	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
@@ -244,7 +243,6 @@ func schedule(f *ssa.Func) {
 
 	for _, b := range f.Blocks {
 		edges = edges[:0]
-		leafEdges = leafEdges[:0]
 		// Standard edges: from the argument of a value to that value.
 		for _, v := range b.Values {
 			if v.Op == ssaop.OpPhi {
@@ -286,14 +284,52 @@ func schedule(f *ssa.Func) {
 		slices.SortFunc(edges, func(a, b edge) int {
 			return cmp.Compare(a.x.ID, b.x.ID)
 		})
-
-		scheduleBlock(b, edges, inEdges, priq)
-		if leafPosition != nil {
-			edges, leafEdges = extractLeafEdges(b, edges, leafEdges, score, leafPosition, inEdges)
+		// Compute inEdges for values in this block.
+		for _, e := range edges {
+			inEdges[e.y.ID]++
 		}
-		if len(leafEdges) != 0 {
-			scheduleBlock(b, edges, inEdges, priq)
-			placeLeaves(b.Values, leafEdges, leafPosition, inEdges)
+
+		// Initialize priority queue with schedulable values.
+		priq.a = priq.a[:0]
+		for _, v := range b.Values {
+			if inEdges[v.ID] == 0 {
+				heap.Push(priq, v)
+			}
+		}
+
+		// Produce the schedule. Pick the highest priority scheduleable value,
+		// add it to the schedule, add any of its uses that are now scheduleable
+		// to the queue, and repeat.
+		nv := len(b.Values)
+		b.Values = b.Values[:0]
+		for priq.Len() > 0 {
+			// Schedule the next schedulable value in priority order.
+			v := heap.Pop(priq).(*ssa.Value)
+			b.Values = append(b.Values, v)
+
+			// Find all the scheduling edges out from this value.
+			i := sort.Search(len(edges), func(i int) bool {
+				return edges[i].x.ID >= v.ID
+			})
+			j := sort.Search(len(edges), func(i int) bool {
+				return edges[i].x.ID > v.ID
+			})
+			// Decrement inEdges for each target of edges from v.
+			for _, e := range edges[i:j] {
+				inEdges[e.y.ID]--
+				if inEdges[e.y.ID] == 0 {
+					heap.Push(priq, e.y)
+				}
+			}
+		}
+		if len(b.Values) != nv {
+			f.Fatalf("schedule does not include all values in block %s", b)
+		}
+
+		if schedPos != nil {
+			// Scheduling has zeroed this block's inEdges entries. Reuse them
+			// to record the first demand for each leaf.
+			sinkLeaves(b, edges, score, schedPos, inEdges)
 		}
 	}
 
@@ -346,54 +382,20 @@ func schedule(f *ssa.Func) {
 	f.Scheduled = true
 }
 
-// scheduleBlock produces a schedule from edges, which must be sorted by
-// source ID. inEdges is zero on entry and return.
-func scheduleBlock(b *ssa.Block, edges []edge, inEdges []int32, priq *ValHeap) {
-	for _, e := range edges {
-		inEdges[e.y.ID]++
-	}
-	priq.a = priq.a[:0]
-	for _, v := range b.Values {
-		if inEdges[v.ID] == 0 {
-			heap.Push(priq, v)
-		}
-	}
-
-	// Pick the highest-priority schedulable value, then make any newly
-	// schedulable uses available to the queue.
-	nv := len(b.Values)
-	b.Values = b.Values[:0]
-	for priq.Len() > 0 {
-		v := heap.Pop(priq).(*ssa.Value)
-		b.Values = append(b.Values, v)
-
-		i := sort.Search(len(edges), func(i int) bool {
-			return edges[i].x.ID >= v.ID
-		})
-		j := sort.Search(len(edges), func(i int) bool {
-			return edges[i].x.ID > v.ID
-		})
-		for _, e := range edges[i:j] {
-			inEdges[e.y.ID]--
-			if inEdges[e.y.ID] == 0 {
-				heap.Push(priq, e.y)
-			}
-		}
-	}
-	if len(b.Values) != nv {
-		b.Func.Fatalf("schedule does not include all values in block %s", b)
-	}
-}
-
-// extractLeafEdges finds leaf groups that the eager schedule placed far from
-// their first demand. It removes each group's outgoing edges, letting the
-// ordinary scheduler reorder the rest of the block without those leaves
-// making their consumers artificially unready.
-func extractLeafEdges(b *ssa.Block, edges, leafEdges []edge, score []int8, position, target []int32) ([]edge, []edge) {
-	// position and target are zeroed scratch space indexed by value ID.
-	// Mark candidate roots. A leaf has no scheduling edge entering it: it has
-	// no argument in this block, and ScoreDefault excludes memory values that
-	// could be targets of load-store edges.
+// sinkLeaves shortens long leaf live ranges without disturbing the scheduler's
+// order for other values. A leaf is a ScoreDefault value with no argument in
+// its block. ScoreDefault also excludes memory values targeted by load-store
+// edges, so a leaf has no incoming scheduling edge. Moving it down to its first
+// outgoing edge therefore preserves every scheduling constraint.
+//
+// Tuple-producing leaves move with their selectors. tightenTupleSelectors has
+// already made each selector unique and placed it immediately after its tuple.
+// A selector is never an external demand, so sinking cannot split another
+// tuple group.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, position, sinkTo []int32) {
+	// position and sinkTo are scratch space indexed by value ID. Value IDs are
+	// unique within the function, so entries from earlier blocks are irrelevant.
+	leaves := false
 	for i, v := range b.Values {
 		position[v.ID] = int32(i)
 		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
@@ -407,39 +409,49 @@ func extractLeafEdges(b *ssa.Block, edges, leafEdges []edge, score []int8, posit
 			}
 		}
 		if leaf {
-			target[v.ID] = -1
+			sinkTo[v.ID] = -1
+			leaves = true
+		}
+	}
+	if !leaves {
+		return
+	}
+
+	// Find each group's earliest external demand: a use, or a store that a
+	// load must precede. An edge to the group's own selector is internal.
+	for _, e := range edges {
+		root := leafRoot(e.x)
+		if sinkTo[root.ID] == 0 || leafRoot(e.y) == root {
+			continue
+		}
+		if p := position[e.y.ID]; sinkTo[root.ID] < 0 || p < sinkTo[root.ID] {
+			sinkTo[root.ID] = p
 		}
 	}
 
-	// Find each candidate's earliest external demand in the eager schedule.
-	for _, e := range edges {
-		root := leafRoot(e.x)
-		if target[root.ID] == 0 || leafRoot(e.y) == root {
-			continue
-		}
-		if p := position[e.y.ID]; target[root.ID] < 0 || p < target[root.ID] {
-			target[root.ID] = p
+	sink := false
+	for _, v := range b.Values {
+		if sinkTo[v.ID] <= 0 || sinkTo[v.ID]-position[v.ID] < minLeafSinkDistance {
+			sinkTo[v.ID] = 0
+		} else {
+			sink = true
 		}
 	}
-	for _, v := range b.Values {
-		if target[v.ID] <= 0 || target[v.ID]-position[v.ID] < minLeafScheduleDistance {
-			target[v.ID] = 0
-		}
+	if !sink {
+		return
 	}
 
-	kept := edges[:0]
-	for _, e := range edges {
-		root := leafRoot(e.x)
-		if target[root.ID] == 0 || leafRoot(e.y) == root {
-			kept = append(kept, e)
-			continue
+	// Giving a group and its demand the same key slides the group immediately
+	// above the demand: the stable sort preserves their original relative order.
+	key := func(v *ssa.Value) int32 {
+		if p := sinkTo[leafRoot(v).ID]; p > 0 {
+			return p
 		}
-		leafEdges = append(leafEdges, edge{root, e.y})
+		return position[v.ID]
 	}
-	for _, v := range b.Values {
-		target[v.ID] = 0
-	}
-	return kept, leafEdges
+	slices.SortStableFunc(b.Values, func(a, b *ssa.Value) int {
+		return cmp.Compare(key(a), key(b))
+	})
 }
 
 // leafRoot returns the root of the possible leaf group containing v.
@@ -449,33 +461,6 @@ func leafRoot(v *ssa.Value) *ssa.Value {
 		return v.Args[0]
 	}
 	return v
-}
-
-// placeLeaves repairs the provisional schedule by moving each leaf group
-// immediately before the earliest target of one of its extracted edges. This
-// restores every extracted edge. It cannot disturb any other edge: a group has
-// no incoming edge from the rest of the block, the sort is stable for all
-// non-leaf values, and it keeps each tuple before its selectors.
-func placeLeaves(values []*ssa.Value, leafEdges []edge, position, target []int32) {
-	for i, v := range values {
-		position[v.ID] = int32(i)
-	}
-	for _, e := range leafEdges {
-		root := e.x
-		p := position[e.y.ID] + 1 // zero means no target
-		if target[root.ID] == 0 || p < target[root.ID] {
-			target[root.ID] = p
-		}
-	}
-	key := func(v *ssa.Value) int64 {
-		if p := target[leafRoot(v).ID]; p != 0 {
-			return 2 * int64(p-1)
-		}
-		return 2*int64(position[v.ID]) + 1
-	}
-	slices.SortStableFunc(values, func(a, b *ssa.Value) int {
-		return cmp.Compare(key(a), key(b))
-	})
 }
 
 // storeOrder orders values with respect to stores. That is,
