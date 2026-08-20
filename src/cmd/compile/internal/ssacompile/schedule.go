@@ -290,42 +290,7 @@ func schedule(f *ssa.Func) {
 			return cmp.Compare(a.x.ID, b.x.ID)
 		})
 
-		// Initialize priority queue with schedulable values.
-		priq.a = priq.a[:0]
-		for _, v := range b.Values {
-			if inEdges[v.ID] == 0 {
-				heap.Push(priq, v)
-			}
-		}
-
-		// Produce the schedule. Pick the highest priority scheduleable value,
-		// add it to the schedule, add any of its uses that are now scheduleable
-		// to the queue, and repeat.
-		nv := len(b.Values)
-		b.Values = b.Values[:0]
-		for priq.Len() > 0 {
-			// Schedule the next schedulable value in priority order.
-			v := heap.Pop(priq).(*ssa.Value)
-			b.Values = append(b.Values, v)
-
-			// Find all the scheduling edges out from this value.
-			i := sort.Search(len(edges), func(i int) bool {
-				return edges[i].x.ID >= v.ID
-			})
-			j := sort.Search(len(edges), func(i int) bool {
-				return edges[i].x.ID > v.ID
-			})
-			// Decrement inEdges for each target of edges from v.
-			for _, e := range edges[i:j] {
-				inEdges[e.y.ID]--
-				if inEdges[e.y.ID] == 0 {
-					heap.Push(priq, e.y)
-				}
-			}
-		}
-		if len(b.Values) != nv {
-			f.Fatalf("schedule does not include all values in block %s", b)
-		}
+		scheduleBlock(b, edges, inEdges, priq)
 		if len(leafEdges) != 0 {
 			// All inEdges entries for this block are zero now. Reuse them
 			// for leaf targets.
@@ -380,6 +345,43 @@ func schedule(f *ssa.Func) {
 	}
 
 	f.Scheduled = true
+}
+
+// scheduleBlock produces a schedule from edges, which must be sorted by
+// source ID. inEdges holds the number of unscheduled predecessors of each
+// value on entry and is zero again on return.
+func scheduleBlock(b *ssa.Block, edges []edge, inEdges []int32, priq *ValHeap) {
+	priq.a = priq.a[:0]
+	for _, v := range b.Values {
+		if inEdges[v.ID] == 0 {
+			heap.Push(priq, v)
+		}
+	}
+
+	// Pick the highest-priority schedulable value, then make any newly
+	// schedulable uses available to the queue.
+	nv := len(b.Values)
+	b.Values = b.Values[:0]
+	for priq.Len() > 0 {
+		v := heap.Pop(priq).(*ssa.Value)
+		b.Values = append(b.Values, v)
+
+		i := sort.Search(len(edges), func(i int) bool {
+			return edges[i].x.ID >= v.ID
+		})
+		j := sort.Search(len(edges), func(i int) bool {
+			return edges[i].x.ID > v.ID
+		})
+		for _, e := range edges[i:j] {
+			inEdges[e.y.ID]--
+			if inEdges[e.y.ID] == 0 {
+				heap.Push(priq, e.y)
+			}
+		}
+	}
+	if len(b.Values) != nv {
+		b.Func.Fatalf("schedule does not include all values in block %s", b)
+	}
 }
 
 // extractLeafEdges finds movable leaf groups directly in the scheduling
