@@ -101,8 +101,7 @@ type edge struct {
 // must move for sinkLeaves to bother. Short sinks cannot relieve much
 // register pressure, and issuing a leaf right at its use can cost latency
 // that an eager schedule would have hidden by starting it early.
-// A variable so that tests of small functions can lower it.
-var minLeafSinkDistance = int32(8)
+const minLeafSinkDistance = int32(8)
 
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
@@ -392,30 +391,23 @@ func schedule(f *ssa.Func) {
 // value that must come after it.
 //
 // A leaf - a ScoreDefault value with no arguments in b - has no scheduling
-// constraints above it, so the scheduler places it by heuristic priority
-// alone, which can leave it arbitrarily far above its first use, making its
-// live range needlessly long. (Source position is the dominant heuristic, and
-// positions in different files compare by file index, so leaves inlined from
-// another file sort as one clump.) Sinking each leaf to the first value that
-// demands it - a use, or a store that must not precede it - establishes a
-// simple invariant: no leaf is live for more than minLeafSinkDistance values
-// before its first use in its block.
+// constraints above it: ScoreDefault also excludes the memory values that
+// load-store edges target, so a leaf has no incoming edge at all. The
+// scheduler therefore places it by heuristic priority alone, which can leave
+// it arbitrarily far above its first use, making its live range needlessly
+// long. (Source position is the dominant heuristic, and positions in
+// different files compare by file index, so leaves inlined from another file
+// sort as one clump.) Sinking a leaf to the first value that demands it -
+// a use, or a store that must not precede it - preserves every scheduling
+// constraint and establishes a simple invariant: no leaf is live for more
+// than minLeafSinkDistance values before its first use in its block.
 //
 // A tuple-producing leaf such as a load-pair op moves as a unit with its
 // selectors, which the scheduler placed immediately after it and which must
-// remain there. An edge internal to such a group is no constraint on the
-// group itself, so only edges leaving the group demand it.
-//
-// Sinking is safe because no edge enters a leaf's group from outside:
-// a leaf has no arguments in b, a selector's only argument is its tuple, and
-// members of a group never produce memory (a memory-producing value scores
-// ScoreMemory, not ScoreDefault), so they are targets of no load-store edge.
-// Moving a group down to its first demand thus preserves every edge.
-// Nor can sinking separate some other tuple from its selectors, which must
-// stay immediately after it: a group is never inserted just above a selector,
-// because a selector is never a demand - it uses only its tuple, and
-// load-store edges target the value that consumes the memory, which is the
-// tuple or call itself, never one of its selectors.
+// remain there; only edges leaving the group demand it. Nor can sinking
+// separate some other tuple from its selectors: a selector is never a
+// demand, since it uses only its tuple, and load-store edges target the
+// value that consumes the memory, never one of its selectors.
 func sinkLeaves(b *ssa.Block, edges []edge, score []int8, pos, sinkTo []int32) {
 	// pos and sinkTo are zeroed scratch space indexed by value ID.
 	// Value IDs are unique across the function and all reads below are of
@@ -424,7 +416,8 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, pos, sinkTo []int32) {
 
 	// Identify leaves. A candidate holds -1 until a demand is found.
 	nleaf := 0
-	for _, v := range b.Values {
+	for i, v := range b.Values {
+		pos[v.ID] = int32(i)
 		if score[v.ID] != ScoreDefault || v.Type.IsResults() {
 			continue
 		}
@@ -442,10 +435,6 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, pos, sinkTo []int32) {
 	}
 	if nleaf == 0 {
 		return
-	}
-
-	for i, v := range b.Values {
-		pos[v.ID] = int32(i)
 	}
 
 	// Find each leaf group's first demand: the earliest scheduled value that

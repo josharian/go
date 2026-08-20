@@ -5,6 +5,7 @@
 package ssacompile
 
 import (
+	"fmt"
 	"testing"
 
 	"cmd/compile/internal/ssa"
@@ -39,28 +40,47 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
-// setMinLeafSinkDistance overrides the sink distance threshold, so that
-// small test functions exercise sinking (or, with a large value, its absence).
-func setMinLeafSinkDistance(t *testing.T, d int32) {
-	old := minLeafSinkDistance
-	minLeafSinkDistance = d
-	t.Cleanup(func() { minLeafSinkDistance = old })
+func valueIndex(v *ssa.Value) int {
+	for i, w := range v.Block.Values {
+		if w == v {
+			return i
+		}
+	}
+	return -1
+}
+
+// negChain appends n values forming a dependency chain seeded by arg.
+// The eager scheduler issues the chain as a unit, separating values that
+// precede it from values that follow it by at least n positions.
+func negChain(values []any, typ *types.Type, arg string, n int) []any {
+	for i := range n {
+		name := fmt.Sprintf("filler%d", i)
+		values = append(values, Valu(name, ssaop.OpNeg64, typ, 0, nil, arg))
+		arg = name
+	}
+	return values
 }
 
 func TestScheduleSinkLeaves(t *testing.T) {
-	// Two leaf constants, each with one use. The scheduler's heap
-	// heuristics issue both constants before either use; sinking must
-	// place each constant immediately before its use instead.
-	setMinLeafSinkDistance(t, 1)
+	// Two leaf constants, each with one use beyond the sink distance
+	// threshold. The eager schedule issues both constants, then the filler
+	// chain, then the uses; sinking must place each constant immediately
+	// before its use instead.
 	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	values := []any{
+		Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+		Valu("leaf", ssaop.OpConst64, i64, 1, nil),
+		Valu("leaf2", ssaop.OpConst64, i64, 2, nil),
+		Valu("seed", ssaop.OpConst64, i64, 3, nil),
+	}
+	values = negChain(values, i64, "seed", int(minLeafSinkDistance))
+	values = append(values,
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+		Valu("use2", ssaop.OpNeg64, i64, 0, nil, "leaf2"),
+		Goto("exit"))
 	fun := c.Fun("entry",
-		Bloc("entry",
-			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
-			Valu("leaf", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
-			Valu("use", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf"),
-			Valu("leaf2", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
-			Valu("use2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf2"),
-			Goto("exit")),
+		Bloc("entry", values...),
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
@@ -72,28 +92,25 @@ func TestScheduleSinkLeaves(t *testing.T) {
 	}
 }
 
-func valueIndex(v *ssa.Value) int {
-	for i, w := range v.Block.Values {
-		if w == v {
-			return i
-		}
-	}
-	return -1
-}
-
-func TestScheduleSinkLeavesMinDistance(t *testing.T) {
-	// With a sink distance threshold larger than the block,
-	// leaves stay where the heap heuristics put them.
-	setMinLeafSinkDistance(t, 100)
+func TestScheduleKeepShortLeafLead(t *testing.T) {
+	// Like TestScheduleSinkLeaves, but with the first use within the sink
+	// distance threshold: the leaves stay where the eager schedule put
+	// them, ahead of the filler chain.
 	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	values := []any{
+		Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+		Valu("leaf", ssaop.OpConst64, i64, 1, nil),
+		Valu("leaf2", ssaop.OpConst64, i64, 2, nil),
+		Valu("seed", ssaop.OpConst64, i64, 3, nil),
+	}
+	values = negChain(values, i64, "seed", int(minLeafSinkDistance)-4)
+	values = append(values,
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+		Valu("use2", ssaop.OpNeg64, i64, 0, nil, "leaf2"),
+		Goto("exit"))
 	fun := c.Fun("entry",
-		Bloc("entry",
-			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
-			Valu("leaf", ssaop.OpConst64, c.config.Types.Int64, 1, nil),
-			Valu("use", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf"),
-			Valu("leaf2", ssaop.OpConst64, c.config.Types.Int64, 2, nil),
-			Valu("use2", ssaop.OpNeg64, c.config.Types.Int64, 0, nil, "leaf2"),
-			Goto("exit")),
+		Bloc("entry", values...),
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
@@ -103,9 +120,20 @@ func TestScheduleSinkLeavesMinDistance(t *testing.T) {
 }
 
 func TestScheduleSinkLeafTuple(t *testing.T) {
-	setMinLeafSinkDistance(t, 1)
 	c := testConfig(t)
 	u64 := c.config.Types.UInt64
+	body := []any{
+		Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
+		Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
+		Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
+		Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
+	}
+	body = negChain(body, u64, "seed", int(minLeafSinkDistance))
+	body = append(body,
+		Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
+		Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
+		Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
+		Goto("exit"))
 	fun := c.Fun("entry",
 		Bloc("entry",
 			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
@@ -113,16 +141,7 @@ func TestScheduleSinkLeafTuple(t *testing.T) {
 			Valu("y", ssaop.OpConst64, u64, 2, nil),
 			Valu("carry", ssaop.OpConst64, u64, 0, nil),
 			Goto("body")),
-		Bloc("body",
-			Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
-			Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
-			Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
-			Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
-			Valu("filler", ssaop.OpNeg64, u64, 0, nil, "seed"),
-			Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
-			Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
-			Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
-			Goto("exit")),
+		Bloc("body", body...),
 		Bloc("exit",
 			Exit("mem")))
 	schedule(fun.f)
@@ -137,21 +156,36 @@ func TestScheduleSinkLeafTuple(t *testing.T) {
 }
 
 func TestScheduleSinkLeafBeforeStore(t *testing.T) {
-	setMinLeafSinkDistance(t, 1)
+	// The load is issued first (most args and uses among ready values) and
+	// its first use lies beyond the store that overwrites its memory, past
+	// the sink distance threshold. Sinking must stop at the store.
 	c := testConfig(t)
 	i64 := c.config.Types.Int64
+	body := []any{
+		Valu("load", ssaop.OpLoad, i64, 0, nil, "ptr", "mem"),
+	}
+	// A chain of two-argument values: they are ready at entry and outrank
+	// the load's uses in the eager schedule, so the store, whose value is
+	// the end of the chain, lands well below the load.
+	arg := "p1"
+	for i := range int(minLeafSinkDistance) {
+		name := fmt.Sprintf("filler%d", i)
+		body = append(body, Valu(name, ssaop.OpAdd64, i64, 0, nil, arg, arg))
+		arg = name
+	}
+	body = append(body,
+		Valu("store", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", arg, "mem"),
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "load"),
+		Valu("useB", ssaop.OpNeg64, i64, 0, nil, "load"),
+		Valu("store2", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "use", "store"),
+		Goto("exit"))
 	fun := c.Fun("entry",
 		Bloc("entry",
 			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
 			Valu("ptr", ssaop.OpConst64, i64, 0xABCD, nil),
-			Valu("value", ssaop.OpConst64, i64, 12, nil),
+			Valu("p1", ssaop.OpConst64, i64, 12, nil),
 			Goto("body")),
-		Bloc("body",
-			Valu("load", ssaop.OpLoad, i64, 0, nil, "ptr", "mem"),
-			Valu("store", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "value", "mem"),
-			Valu("use", ssaop.OpNeg64, i64, 0, nil, "load"),
-			Valu("store2", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "use", "store"),
-			Goto("exit")),
+		Bloc("body", body...),
 		Bloc("exit",
 			Exit("store2")))
 	schedule(fun.f)
