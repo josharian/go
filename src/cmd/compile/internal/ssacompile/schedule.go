@@ -44,7 +44,7 @@ type edge struct {
 // minLeafSinkDistance is the minimum number of schedule positions a leaf
 // must move before it is worth shortening the leaf's live range. A shorter
 // move relieves little register pressure and may expose instruction latency.
-const minLeafSinkDistance = int32(32)
+const minLeafSinkDistance = int32(24)
 
 func (h ValHeap) Len() int      { return len(h.a) }
 func (h ValHeap) Swap(i, j int) { a := h.a; a[i], a[j] = a[j], a[i] }
