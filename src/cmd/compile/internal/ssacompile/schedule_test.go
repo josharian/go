@@ -5,6 +5,7 @@
 package ssacompile
 
 import (
+	"fmt"
 	"testing"
 
 	"cmd/compile/internal/ssa"
@@ -36,6 +37,181 @@ func TestSchedule(t *testing.T) {
 			t.Error("single-live-mem restriction not enforced by schedule for func:")
 			ssa.PrintFunc(c.f)
 		}
+	}
+}
+
+func TestScheduleSinkLeaves(t *testing.T) {
+	// The heap heuristics issue both leaves before the filler chain. Their
+	// uses are far enough away for sinking to move each leaf down.
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	values := []any{
+		Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+		Valu("leaf", ssaop.OpConst64, i64, 1, nil),
+		Valu("leaf2", ssaop.OpConst64, i64, 2, nil),
+		Valu("seed", ssaop.OpConst64, i64, 3, nil),
+	}
+	values = negChain(values, i64, "seed", int(minLeafSinkDistance))
+	values = append(values,
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+		Valu("use2", ssaop.OpNeg64, i64, 0, nil, "leaf2"),
+		Goto("exit"))
+	fun := c.Fun("entry",
+		Bloc("entry", values...),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+	for _, pair := range [][2]string{{"leaf", "use"}, {"leaf2", "use2"}} {
+		leaf, use := fun.values[pair[0]], fun.values[pair[1]]
+		if i, j := valueIndex(leaf), valueIndex(use); i+1 != j {
+			t.Errorf("%s not immediately before its first use: %s at %d, %s at %d", pair[0], pair[0], i, pair[1], j)
+		}
+	}
+}
+
+func valueIndex(v *ssa.Value) int {
+	for i, w := range v.Block.Values {
+		if w == v {
+			return i
+		}
+	}
+	return -1
+}
+
+// negChain appends n values forming a dependency chain seeded by arg.
+func negChain(values []any, typ *types.Type, arg string, n int) []any {
+	for i := range n {
+		name := fmt.Sprintf("filler%d", i)
+		values = append(values, Valu(name, ssaop.OpNeg64, typ, 0, nil, arg))
+		arg = name
+	}
+	return values
+}
+
+func TestScheduleKeepShortLeafLead(t *testing.T) {
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	values := []any{
+		Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+		Valu("leaf", ssaop.OpConst64, i64, 1, nil),
+		Valu("seed", ssaop.OpConst64, i64, 2, nil),
+	}
+	values = negChain(values, i64, "seed", int(minLeafSinkDistance)-8)
+	values = append(values,
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+		Goto("exit"))
+	fun := c.Fun("entry",
+		Bloc("entry", values...),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+	if leaf, use := valueIndex(fun.values["leaf"]), valueIndex(fun.values["use"]); leaf+1 == use {
+		t.Errorf("short-lived leaf sunk to its use: leaf at %d, use at %d", leaf, use)
+	}
+}
+
+func TestScheduleSinkLeafTuple(t *testing.T) {
+	c := testConfig(t)
+	u64 := c.config.Types.UInt64
+	body := []any{
+		Valu("tuple", ssaop.OpAdd64carry, types.NewTuple(u64, u64), 0, nil, "x", "y", "carry"),
+		Valu("sel0", ssaop.OpSelect0, u64, 0, nil, "tuple"),
+		Valu("sel1", ssaop.OpSelect1, u64, 0, nil, "tuple"),
+		Valu("seed", ssaop.OpNeg64, u64, 0, nil, "x"),
+	}
+	body = negChain(body, u64, "seed", int(minLeafSinkDistance))
+	body = append(body,
+		Valu("use0", ssaop.OpNeg64, u64, 0, nil, "sel0"),
+		Valu("use1", ssaop.OpNeg64, u64, 0, nil, "sel1"),
+		Valu("sum", ssaop.OpAdd64, u64, 0, nil, "use0", "use1"),
+		Goto("exit"))
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("x", ssaop.OpConst64, u64, 1, nil),
+			Valu("y", ssaop.OpConst64, u64, 2, nil),
+			Valu("carry", ssaop.OpConst64, u64, 0, nil),
+			Goto("body")),
+		Bloc("body", body...),
+		Bloc("exit",
+			Exit("mem")))
+	schedule(fun.f)
+
+	tuple := valueIndex(fun.values["tuple"])
+	sel0 := valueIndex(fun.values["sel0"])
+	sel1 := valueIndex(fun.values["sel1"])
+	use := min(valueIndex(fun.values["use0"]), valueIndex(fun.values["use1"]))
+	if tuple+1 != sel0 || sel0+1 != sel1 || sel1+1 != use {
+		t.Errorf("tuple group not immediately before its first use: tuple at %d, selectors at %d and %d, use at %d", tuple, sel0, sel1, use)
+	}
+}
+
+func TestScheduleSinkLeafBeforeStore(t *testing.T) {
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	body := []any{
+		Valu("load", ssaop.OpLoad, i64, 0, nil, "ptr", "mem"),
+	}
+	// Make the value consumed by the store a long dependency chain, so the
+	// load-store edge rather than initial adjacency determines where the load
+	// may sink.
+	arg := "value"
+	for i := range int(minLeafSinkDistance) {
+		name := fmt.Sprintf("filler%d", i)
+		body = append(body, Valu(name, ssaop.OpAdd64, i64, 0, nil, arg, arg))
+		arg = name
+	}
+	body = append(body,
+		Valu("store", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", arg, "mem"),
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "load"),
+		Valu("useB", ssaop.OpNeg64, i64, 0, nil, "load"),
+		Valu("store2", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "use", "store"),
+		Goto("exit"))
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("ptr", ssaop.OpConst64, i64, 0xABCD, nil),
+			Valu("value", ssaop.OpConst64, i64, 12, nil),
+			Goto("body")),
+		Bloc("body", body...),
+		Bloc("exit",
+			Exit("store2")))
+	schedule(fun.f)
+
+	load, store, use := valueIndex(fun.values["load"]), valueIndex(fun.values["store"]), valueIndex(fun.values["use"])
+	if load+1 != store || store >= use {
+		t.Errorf("load not immediately before following store: load at %d, store at %d, use at %d", load, store, use)
+	}
+}
+
+func TestScheduleKeepRematerializeableLeaf(t *testing.T) {
+	// The distant use would otherwise pull the leaf across the call. Regalloc
+	// ignores its scheduled position and recreates it at the use itself.
+	c := testConfig(t)
+	i64 := c.config.Types.Int64
+	body := []any{
+		Valu("leaf", ssaop.OpAMD64MOVQconst, i64, 1, nil),
+		Valu("gate", ssaop.OpAMD64MOVQconst, i64, 2, nil),
+	}
+	body = negChain(body, i64, "gate", int(minLeafSinkDistance))
+	last := fmt.Sprintf("filler%d", minLeafSinkDistance-1)
+	body = append(body,
+		Valu("store", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", last, "mem"),
+		Valu("call", ssaop.OpAMD64CALLstatic, types.TypeMem, 0, AuxCallLSym("f"), "store"),
+		Valu("use", ssaop.OpNeg64, i64, 0, nil, "leaf"),
+		Valu("store2", ssaop.OpStore, types.TypeMem, 0, i64, "ptr", "use", "call"),
+		Goto("exit"))
+	fun := c.Fun("entry",
+		Bloc("entry",
+			Valu("mem", ssaop.OpInitMem, types.TypeMem, 0, nil),
+			Valu("ptr", ssaop.OpAMD64MOVQconst, i64, 1, nil),
+			Goto("body")),
+		Bloc("body", body...),
+		Bloc("exit",
+			Exit("store2")))
+	schedule(fun.f)
+	if leaf, call := valueIndex(fun.values["leaf"]), valueIndex(fun.values["call"]); leaf >= call {
+		t.Errorf("rematerializeable leaf moved across call: leaf at %d, call at %d", leaf, call)
 	}
 }
 

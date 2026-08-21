@@ -92,6 +92,15 @@ func (h ValHeap) Less(i, j int) bool {
 	return x.ID < y.ID
 }
 
+// An edge represents a scheduling constraint that x must appear before y.
+type edge struct {
+	x, y *ssa.Value
+}
+
+// Sinking a short-lived leaf gives up scheduling lead without relieving much
+// register pressure. Limit the pass to conspicuously long live ranges.
+const minLeafSinkDistance int32 = 32
+
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
 // will appear in the assembly output. For now it generates a
@@ -219,11 +228,19 @@ func schedule(f *ssa.Func) {
 	}
 	priq.score = score
 
-	// An edge represents a scheduling constraint that x must appear before y in the schedule.
-	type edge struct {
-		x, y *ssa.Value
-	}
 	edges := make([]edge, 0, 64)
+
+	// Scratch space for sinkLeaves, indexed by value ID.
+	var leafGroup []*ssa.Value
+	var schedPos, sinkTo []int32
+	if f.Config.Optimize {
+		leafGroup = f.Cache.AllocValueSlice(f.NumValues())
+		defer f.Cache.FreeValueSlice(leafGroup)
+		schedPos = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(schedPos)
+		sinkTo = f.Cache.AllocInt32Slice(f.NumValues())
+		defer f.Cache.FreeInt32Slice(sinkTo)
+	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
 	// i.e. inEdges[y.ID] = |e in edges where e.y == y and e.x is not in the schedule yet|.
@@ -315,6 +332,10 @@ func schedule(f *ssa.Func) {
 		if len(b.Values) != nv {
 			f.Fatalf("schedule does not include all values in block %s", b)
 		}
+
+		if f.Config.Optimize {
+			sinkLeaves(b, edges, score, leafGroup, schedPos, sinkTo)
+		}
 	}
 
 	// Remove SPanchored now that we've scheduled.
@@ -364,6 +385,107 @@ func schedule(f *ssa.Func) {
 	}
 
 	f.Scheduled = true
+}
+
+// sinkLeaves shortens the live ranges of freely floating values in b's
+// finished schedule. A leaf is a ScoreDefault value with no arguments in b.
+// Its in-block arguments would be its only standard incoming edges, and
+// ScoreDefault excludes memory values targeted by load-store edges, so it has
+// no incoming scheduling edge. Moving it down to its first outgoing edge thus
+// preserves every scheduling constraint. That edge is normally a use, but may
+// instead be a store that a load must precede.
+//
+// A tuple-producing leaf moves as a group with its selectors, which must stay
+// immediately after it. An edge within the group does not demand the group;
+// only the first edge leaving it does. Rematerializeable leaves are ignored,
+// because regalloc recreates them at each use regardless of their schedule.
+// Leaves less than minLeafSinkDistance positions from their first demand also
+// stay put, preserving the ordinary scheduler's latency-hiding lead.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, pos, sinkTo []int32) {
+	// group, pos, and sinkTo are zeroed scratch space indexed by value ID.
+	// Value IDs are unique within the function, and entries are only read for
+	// values in b, so entries left by other blocks cannot be observed.
+
+	// Identify leaves and group tuple-producing leaves with their selectors.
+	nleaf := 0
+	for _, v := range b.Values {
+		if score[v.ID] != ScoreDefault || v.Type.IsResults() || v.Rematerializeable() {
+			continue
+		}
+		leaf := true
+		for _, a := range v.Args {
+			if a.Block == b {
+				leaf = false
+				break
+			}
+		}
+		if leaf {
+			group[v.ID] = v
+			nleaf++
+		}
+	}
+	if nleaf == 0 {
+		return
+	}
+	for _, v := range b.Values {
+		if v.Op != ssaop.OpSelect0 && v.Op != ssaop.OpSelect1 {
+			continue
+		}
+		// tightenTupleSelectors has made selectors unique and colocated.
+		if t := v.Args[0]; group[t.ID] != nil {
+			group[v.ID] = t
+		}
+	}
+
+	for i, v := range b.Values {
+		pos[v.ID] = int32(i)
+	}
+
+	// Find each group's first external demand. Zero means no demand and is
+	// unambiguous, because a demand always follows the leaf it demands.
+	sink := false
+	for _, e := range edges {
+		leader := group[e.x.ID]
+		if leader == nil || group[e.y.ID] == leader {
+			continue
+		}
+		if p := pos[e.y.ID]; sinkTo[leader.ID] == 0 || p < sinkTo[leader.ID] {
+			sinkTo[leader.ID] = p
+			sink = true
+		}
+	}
+	if !sink {
+		return
+	}
+
+	// Leave groups with already-short live ranges in the eager schedule.
+	sink = false
+	for _, v := range b.Values {
+		if group[v.ID] != v || sinkTo[v.ID] == 0 {
+			continue
+		}
+		if sinkTo[v.ID]-pos[v.ID] < minLeafSinkDistance {
+			sinkTo[v.ID] = 0
+			continue
+		}
+		sink = true
+	}
+	if !sink {
+		return
+	}
+
+	// Give each demanded group the position of its first demand as a stable
+	// sort key. This slides the group immediately above that demand without
+	// changing the relative order of any other values.
+	key := func(v *ssa.Value) int32 {
+		if leader := group[v.ID]; leader != nil && sinkTo[leader.ID] != 0 {
+			return sinkTo[leader.ID]
+		}
+		return pos[v.ID]
+	}
+	slices.SortStableFunc(b.Values, func(v, w *ssa.Value) int {
+		return cmp.Compare(key(v), key(w))
+	})
 }
 
 // storeOrder orders values with respect to stores. That is,
