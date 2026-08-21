@@ -97,9 +97,38 @@ type edge struct {
 	x, y *ssa.Value
 }
 
-// Sinking a short-lived leaf gives up scheduling lead without relieving much
-// register pressure. Limit the pass to conspicuously long live ranges.
-const minLeafSinkDistance int32 = 32
+// leafPressure is reusable scratch space for the pressure profile of a block.
+type leafPressure struct {
+	uses     []int32
+	lastUse  []int32
+	seen     []bool
+	liveIn   []*ssa.Value
+	over     [2][]int32
+	capacity [2]int32
+}
+
+func (p *leafPressure) alloc(f *ssa.Func) {
+	n := f.NumValues()
+	p.uses = f.Cache.AllocInt32Slice(n)
+	p.lastUse = f.Cache.AllocInt32Slice(n)
+	p.seen = f.Cache.AllocBoolSlice(n)
+	p.liveIn = f.Cache.AllocValueSlice(n)[:0]
+	for class := range p.over {
+		p.over[class] = f.Cache.AllocInt32Slice(n + 2)
+	}
+	p.capacity[0] = int32(countRegs(f.Config.GpRegMask))
+	p.capacity[1] = int32(countRegs(f.Config.FpRegMask))
+}
+
+func (p *leafPressure) free(f *ssa.Func) {
+	f.Cache.FreeInt32Slice(p.uses)
+	f.Cache.FreeInt32Slice(p.lastUse)
+	f.Cache.FreeBoolSlice(p.seen)
+	f.Cache.FreeValueSlice(p.liveIn[:f.NumValues()])
+	for class := range p.over {
+		f.Cache.FreeInt32Slice(p.over[class])
+	}
+}
 
 // Schedule the Values in each Block. After this phase returns, the
 // order of b.Values matters and is the order in which those values
@@ -233,6 +262,7 @@ func schedule(f *ssa.Func) {
 	// Scratch space for sinkLeaves, indexed by value ID.
 	var leafGroup []*ssa.Value
 	var schedPos, sinkTo []int32
+	var pressure leafPressure
 	if f.Config.Optimize {
 		leafGroup = f.Cache.AllocValueSlice(f.NumValues())
 		defer f.Cache.FreeValueSlice(leafGroup)
@@ -240,6 +270,8 @@ func schedule(f *ssa.Func) {
 		defer f.Cache.FreeInt32Slice(schedPos)
 		sinkTo = f.Cache.AllocInt32Slice(f.NumValues())
 		defer f.Cache.FreeInt32Slice(sinkTo)
+		pressure.alloc(f)
+		defer pressure.free(f)
 	}
 
 	// inEdges is the number of scheduling edges incoming from values that haven't been scheduled yet.
@@ -334,7 +366,7 @@ func schedule(f *ssa.Func) {
 		}
 
 		if f.Config.Optimize {
-			sinkLeaves(b, edges, score, leafGroup, schedPos, sinkTo)
+			sinkLeaves(b, edges, score, leafGroup, schedPos, sinkTo, &pressure)
 		}
 	}
 
@@ -399,9 +431,10 @@ func schedule(f *ssa.Func) {
 // immediately after it. An edge within the group does not demand the group;
 // only the first edge leaving it does. Rematerializeable leaves are ignored,
 // because regalloc recreates them at each use regardless of their schedule.
-// Leaves less than minLeafSinkDistance positions from their first demand also
-// stay put, preserving the ordinary scheduler's latency-hiding lead.
-func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, pos, sinkTo []int32) {
+// A leaf moves only if its live range crosses a boundary where its register
+// class is at capacity, or a call. The move must not extend an operand's live
+// range to the demand.
+func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, pos, sinkTo []int32, pressure *leafPressure) {
 	// group, pos, and sinkTo are zeroed scratch space indexed by value ID.
 	// Value IDs are unique within the function, and entries are only read for
 	// values in b, so entries left by other blocks cannot be observed.
@@ -458,14 +491,27 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 		return
 	}
 
-	// Leave groups with already-short live ranges in the eager schedule.
+	// Keep groups whose eager placement does not cause register pressure.
+	// Also keep a group if moving it would lengthen an operand's live range.
+	over := pressure.profile(b)
 	sink = false
 	for _, v := range b.Values {
 		if group[v.ID] != v || sinkTo[v.ID] == 0 {
 			continue
 		}
-		if sinkTo[v.ID]-pos[v.ID] < minLeafSinkDistance {
+		demand := sinkTo[v.ID]
+		class := regClass(v)
+		if over[class][demand-1] == over[class][pos[v.ID]] {
 			sinkTo[v.ID] = 0
+			continue
+		}
+		for _, a := range v.Args {
+			if pressureReg(a) && pressure.uses[a.ID] == a.Uses && pressure.lastUse[a.ID] < demand {
+				sinkTo[v.ID] = 0
+				break
+			}
+		}
+		if sinkTo[v.ID] == 0 {
 			continue
 		}
 		sink = true
@@ -486,6 +532,110 @@ func sinkLeaves(b *ssa.Block, edges []edge, score []int8, group []*ssa.Value, po
 	slices.SortStableFunc(b.Values, func(v, w *ssa.Value) int {
 		return cmp.Compare(key(v), key(w))
 	})
+}
+
+// profile returns cumulative counts of register-pressure boundaries in b.
+// Boundary k is over capacity when at least every register in its class is
+// live across it, or when it is immediately above a call.
+func (p *leafPressure) profile(b *ssa.Block) [2][]int32 {
+	n := int32(len(b.Values))
+	for class := range p.over {
+		clear(p.over[class][:n+2])
+	}
+
+	// Count in-block reads and find their last positions.
+	for _, v := range b.Values {
+		p.uses[v.ID] = 0
+	}
+	for i, v := range b.Values {
+		if v.Op == ssaop.OpPhi {
+			continue
+		}
+		for _, a := range v.Args {
+			if a.Block != b {
+				if !pressureReg(a) {
+					continue
+				}
+				if !p.seen[a.ID] {
+					p.seen[a.ID] = true
+					p.uses[a.ID] = 0
+					p.liveIn = append(p.liveIn, a)
+				}
+			}
+			p.uses[a.ID]++
+			p.lastUse[a.ID] = int32(i)
+		}
+	}
+	for _, c := range b.ControlValues() {
+		if c.Block != b && pressureReg(c) && !p.seen[c.ID] {
+			p.seen[c.ID] = true
+			p.uses[c.ID] = 0
+			p.liveIn = append(p.liveIn, c)
+		}
+	}
+
+	// Record live ranges as boundary deltas. Values read outside b stay live
+	// through its final boundary.
+	for i, v := range b.Values {
+		if !pressureReg(v) {
+			continue
+		}
+		last := int32(i)
+		if p.uses[v.ID] > 0 {
+			last = p.lastUse[v.ID]
+		}
+		if p.uses[v.ID] < v.Uses {
+			last = n
+		}
+		class := regClass(v)
+		p.over[class][i+1]++
+		p.over[class][last+1]--
+	}
+	for _, v := range p.liveIn {
+		last := p.lastUse[v.ID]
+		if p.uses[v.ID] < v.Uses {
+			last = n
+		}
+		class := regClass(v)
+		p.over[class][0]++
+		p.over[class][last+1]--
+		p.seen[v.ID] = false
+	}
+	p.liveIn = p.liveIn[:0]
+
+	// Convert the deltas to cumulative counts of over-capacity boundaries.
+	for class := range p.over {
+		live, count := int32(0), int32(0)
+		for k := range p.over[class][:n+2] {
+			live += p.over[class][k]
+			if live >= p.capacity[class] || k < int(n) && ssaop.OpcodeTable[b.Values[k].Op].Call {
+				count++
+			}
+			p.over[class][k] = count
+		}
+	}
+	return p.over
+}
+
+// pressureReg reports whether v occupies an allocatable register across its
+// live range.
+func pressureReg(v *ssa.Value) bool {
+	return v.NeedRegister() && !v.Type.IsResults() && !v.Rematerializeable() &&
+		v.Op != ssaop.OpArg && v.Op != ssaop.OpSPanchored &&
+		!ssaop.OpcodeTable[v.Op].FixedReg
+}
+
+// regClass returns 0 for general-purpose registers and 1 for floating-point
+// and SIMD registers.
+func regClass(v *ssa.Value) int {
+	t := v.Type
+	if t.IsTuple() {
+		t = t.FieldType(0)
+	}
+	if t.IsFloat() || t.IsSIMD() || t == types.TypeInt128 {
+		return 1
+	}
+	return 0
 }
 
 // storeOrder orders values with respect to stores. That is,
