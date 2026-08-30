@@ -65,6 +65,19 @@ const (
 func (f *Func) walkDFPlus(seeds []*Block, yield func(*Block, *Block) bool) {
 	sdom := f.Sdom()
 
+	// Preserve the child order used by phiState. Sdom's child links use
+	// reverse postorder, while phiState built them by walking f.Blocks.
+	domChild := f.Cache.AllocBlockSlice(f.NumBlocks())
+	defer f.Cache.FreeBlockSlice(domChild)
+	domSibling := f.Cache.AllocBlockSlice(f.NumBlocks())
+	defer f.Cache.FreeBlockSlice(domSibling)
+	for _, b := range f.Blocks {
+		if p := sdom.Parent(b); p != nil {
+			domSibling[b.ID] = domChild[p.ID]
+			domChild[p.ID] = b
+		}
+	}
+
 	// Roots to process, deepest first.
 	piggyBank := blockHeap{t: sdom, a: seeds[:0]}
 
@@ -127,7 +140,7 @@ func (f *Func) walkDFPlus(seeds []*Block, yield func(*Block, *Block) bool) {
 			}
 
 			// Visit children if they have not been visited yet.
-			for ch := sdom.Child(b); ch != nil; ch = sdom.Sibling(ch) {
+			for ch := domChild[b.ID]; ch != nil; ch = domSibling[ch.ID] {
 				if flags[ch.ID]&flagQueued == 0 {
 					flags[ch.ID] |= flagQueued
 					q = append(q, ch)
