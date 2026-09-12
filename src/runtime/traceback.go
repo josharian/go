@@ -72,6 +72,10 @@ const (
 	// should resume tracing at the user stack when the system stack is
 	// exhausted.
 	unwindJumpStack
+
+	// unwindVirtualFrames indicates that tracebackPCs should synthesize
+	// virtual frames for functions annotated with //go:virtualframe.
+	unwindVirtualFrames
 )
 
 // errFatal reports whether an unwinding error should throw rather than be
@@ -121,6 +125,11 @@ type unwinder struct {
 	// flags are the flags to this unwind. Some of these are updated as we
 	// unwind (see the flags documentation).
 	flags unwindFlags
+
+	// vptrs holds virtual code descriptor pointers (as uintptr to avoid write barriers)
+	// extracted during virtual frame unwinds.
+	vptrs  [16]uintptr
+	nVptrs int
 }
 
 // init initializes u to start unwinding gp's stack and positions the
@@ -648,6 +657,21 @@ func tracebackPCs(u *unwinder, skip int, pcBuf []uintptr) int {
 	for ; n < len(pcBuf) && u.valid(); u.next() {
 		f := u.frame.fn
 		cgoN := u.cgoCallers(cgoBuf[:])
+
+		if u.flags&unwindVirtualFrames != 0 {
+			if virtPC, codePtr, ok := evalVirtualFrame(&u.frame, u.g.ptr()); ok {
+				if n+4 <= len(pcBuf) && u.nVptrs < len(u.vptrs) {
+					pcBuf[n] = virtualFrameMarkerPC
+					pcBuf[n+1] = f.entry()
+					pcBuf[n+2] = virtPC
+					pcBuf[n+3] = uintptr(codePtr)
+					n += 4
+					u.vptrs[u.nVptrs] = uintptr(codePtr)
+					u.nVptrs++
+					continue
+				}
+			}
+		}
 
 		// TODO: Why does &u.cache cause u to escape? (Same in traceback2)
 		for iu, uf := newInlineUnwinder(f, u.symPC()); n < len(pcBuf) && uf.valid(); uf = iu.next(uf) {

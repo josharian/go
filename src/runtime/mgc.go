@@ -1021,6 +1021,7 @@ top:
 
 	// Flush all local buffers and collect flushedWork flags.
 	gcMarkDoneFlushed = 0
+	systemstack(cpuprofMarkVptrs)
 	forEachP(waitReasonGCMarkTermination, func(pp *p) {
 		// Flush the write barrier buffer, since this may add
 		// work to the gcWork.
@@ -1083,6 +1084,7 @@ top:
 	// it doesn't matter because we're non-preemptible anyway.
 	restart := false
 	systemstack(func() {
+		cpuprofMarkVptrs()
 		for _, p := range allp {
 			wbBufFlush1(p)
 			if !p.gcw.empty() {

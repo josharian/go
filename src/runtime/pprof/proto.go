@@ -22,6 +22,16 @@ import (
 // (The name shows up in the pprof graphs.)
 func lostProfileEvent() { lostProfileEvent() }
 
+func runtime_virtualFrameMarkerPC() uintptr
+
+var virtualFrameMarkerPC = runtime_virtualFrameMarkerPC()
+
+type virtLocKey struct {
+	name string
+	file string
+	line int
+}
+
 // A profileBuilder writes a profile incrementally from a
 // stream of profile samples delivered by the runtime.
 type profileBuilder struct {
@@ -38,7 +48,8 @@ type profileBuilder struct {
 	strings   []string
 	stringMap map[string]int
 	locs      map[uintptr]locInfo // list of locInfo starting with the given PC.
-	funcs     map[string]int      // Package path-qualified function name to Function.ID
+	virtLocs  map[virtLocKey]uint64
+	funcs     map[string]int // Package path-qualified function name to Function.ID
 	mem       []memMap
 	deck      pcDeck
 }
@@ -265,6 +276,7 @@ func newProfileBuilder(w io.Writer) *profileBuilder {
 		strings:   []string{""},
 		stringMap: map[string]int{"": 0},
 		locs:      map[uintptr]locInfo{},
+		virtLocs:  map[virtLocKey]uint64{},
 		funcs:     map[string]int{},
 	}
 	b.readMapping()
@@ -412,6 +424,21 @@ func (b *profileBuilder) appendLocsForStack(locs []uint64, stk []uintptr) (newLo
 
 	for len(stk) > 0 {
 		addr := stk[0]
+		if addr == virtualFrameMarkerPC && len(stk) >= 4 {
+			entryPC := stk[1]
+			pc := stk[2]
+			codePtr := unsafe.Pointer(stk[3])
+			stk = stk[4:]
+
+			if id := b.emitLocation(); id > 0 {
+				locs = append(locs, id)
+			}
+
+			name, file, line := b.safeDecode(entryPC, codePtr, pc)
+			locID := b.emitVirtualLocation(name, file, line)
+			locs = append(locs, locID)
+			continue
+		}
 		if l, ok := b.locs[addr]; ok {
 			// When generating code for an inlined function, the compiler adds
 			// NOP instructions to the outermost function as a placeholder for
@@ -605,7 +632,7 @@ func (b *profileBuilder) emitLocation() uint64 {
 	}
 	newFuncs := make([]newFunc, 0, 8)
 
-	id := uint64(len(b.locs)) + 1
+	id := uint64(len(b.locs)+len(b.virtLocs)) + 1
 	b.locs[addr] = locInfo{
 		id:                     id,
 		pcs:                    append([]uintptr{}, b.deck.pcs...),
@@ -653,6 +680,58 @@ func (b *profileBuilder) emitLocation() uint64 {
 		b.pb.int64Opt(tagFunction_Filename, b.stringIndex(fn.file))
 		b.pb.int64Opt(tagFunction_StartLine, fn.startLine)
 		b.pb.endMessage(tagProfile_Function, start)
+	}
+
+	b.flush()
+	return id
+}
+
+func (b *profileBuilder) safeDecode(entryPC uintptr, code unsafe.Pointer, pc uintptr) (name, file string, line int) {
+	decoderMap := *decoders.Load()
+	decoder, ok := decoderMap[entryPC]
+	if !ok {
+		return "unknown", "unknown", 0
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			name = "unknown"
+			file = "unknown"
+			line = 0
+		}
+	}()
+	return decoder(code, pc)
+}
+
+func (b *profileBuilder) emitVirtualLocation(name, file string, line int) uint64 {
+	key := virtLocKey{name: name, file: file, line: line}
+	if id, ok := b.virtLocs[key]; ok {
+		return id
+	}
+
+	id := uint64(len(b.locs)+len(b.virtLocs)) + 1
+	b.virtLocs[key] = id
+
+	funcID := uint64(b.funcs[name])
+	newFunc := false
+	if funcID == 0 {
+		funcID = uint64(len(b.funcs)) + 1
+		b.funcs[name] = int(funcID)
+		newFunc = true
+	}
+
+	start := b.pb.startMessage()
+	b.pb.uint64Opt(tagLocation_ID, id)
+	b.pbLine(tagLocation_Line, funcID, int64(line))
+	b.pb.endMessage(tagProfile_Location, start)
+
+	if newFunc {
+		fnStart := b.pb.startMessage()
+		b.pb.uint64Opt(tagFunction_ID, funcID)
+		b.pb.int64Opt(tagFunction_Name, b.stringIndex(name))
+		b.pb.int64Opt(tagFunction_SystemName, b.stringIndex(name))
+		b.pb.int64Opt(tagFunction_Filename, b.stringIndex(file))
+		b.pb.int64Opt(tagFunction_StartLine, 1)
+		b.pb.endMessage(tagProfile_Function, fnStart)
 	}
 
 	b.flush()

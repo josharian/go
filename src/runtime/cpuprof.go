@@ -14,6 +14,7 @@ package runtime
 
 import (
 	"internal/abi"
+	"internal/runtime/atomic"
 	"internal/runtime/sys"
 	"unsafe"
 )
@@ -112,7 +113,7 @@ func setCPUProfileRate(hz int, warn bool) {
 // of stack.
 //
 //go:nowritebarrierrec
-func (p *cpuProfile) add(tagPtr *unsafe.Pointer, stk []uintptr) {
+func (p *cpuProfile) add(tagPtr *unsafe.Pointer, stk, vptrs []uintptr) {
 	// Simple cas-lock to coordinate with setcpuprofilerate.
 	for !prof.signalLock.CompareAndSwap(0, 1) {
 		// TODO: Is it safe to osyield here? https://go.dev/issue/52672
@@ -128,7 +129,7 @@ func (p *cpuProfile) add(tagPtr *unsafe.Pointer, stk []uintptr) {
 		// because otherwise its write barrier behavior may not
 		// be correct. See the long comment there before
 		// changing the argument here.
-		cpuprof.log.write(tagPtr, nanotime(), hdr[:], stk)
+		cpuprof.log.writeVptrs(tagPtr, nanotime(), hdr[:], stk, vptrs)
 	}
 
 	prof.signalLock.Store(0)
@@ -273,4 +274,23 @@ func runtime_pprof_readProfile() ([]uint64, []unsafe.Pointer, bool) {
 		unlock(&cpuprof.lock)
 	}
 	return data, tags, eof
+}
+
+// cpuprofMarkVptrs shades any virtual frame code pointers currently
+// stored in cpuprof.log.vptrs. This is called during gcMarkDone to
+// compensate for profBuf.writeVptrs storing pointers from SIGPROF
+// without an insertion write barrier.
+//
+//go:nowritebarrierrec
+func cpuprofMarkVptrs() {
+	log := (*profBuf)(atomic.Loadp(unsafe.Pointer(&cpuprof.log)))
+	if log == nil {
+		return
+	}
+	for i := range log.vptrs {
+		p := atomic.Loadp(unsafe.Pointer(&log.vptrs[i]))
+		if p != nil {
+			shade(uintptr(p))
+		}
+	}
 }

@@ -99,12 +99,15 @@ type profBuf struct {
 	hdrsize uintptr
 	data    []uint64
 	tags    []unsafe.Pointer
+	vptrs   []unsafe.Pointer
 
 	// owned by reader
 	rNext       profIndex
 	overflowBuf []uint64 // for use by reader to return overflow record
 	wait        note
 }
+
+const maxVptrsPerSample = 16
 
 // A profAtomic is the atomically-accessed word holding a profIndex.
 type profAtomic uint64
@@ -232,6 +235,7 @@ func newProfBuf(hdrsize, bufwords, tags int) *profBuf {
 	b.hdrsize = uintptr(hdrsize)
 	b.data = make([]uint64, bufwords)
 	b.tags = make([]unsafe.Pointer, tags)
+	b.vptrs = make([]unsafe.Pointer, tags*maxVptrsPerSample)
 	b.overflowBuf = make([]uint64, 2+b.hdrsize+1)
 	return b
 }
@@ -305,6 +309,10 @@ func (b *profBuf) canWriteTwoRecords(nstk1, nstk2 int) bool {
 // and a single tag pointer *tagPtr (or nil if tagPtr is nil).
 // No write barriers allowed because this might be called from a signal handler.
 func (b *profBuf) write(tagPtr *unsafe.Pointer, now int64, hdr []uint64, stk []uintptr) {
+	b.writeVptrs(tagPtr, now, hdr, stk, nil)
+}
+
+func (b *profBuf) writeVptrs(tagPtr *unsafe.Pointer, now int64, hdr []uint64, stk []uintptr, vptrs []uintptr) {
 	if b == nil {
 		return
 	}
@@ -320,7 +328,7 @@ func (b *profBuf) write(tagPtr *unsafe.Pointer, now int64, hdr []uint64, stk []u
 		if count > 0 {
 			var stk [1]uintptr
 			stk[0] = uintptr(count)
-			b.write(nil, int64(time), nil, stk[:])
+			b.writeVptrs(nil, int64(time), nil, stk[:], nil)
 		}
 	} else if hasOverflow || !b.canWriteRecord(len(stk)) {
 		// Pending overflow without room to write overflow and new records
@@ -353,6 +361,16 @@ func (b *profBuf) write(tagPtr *unsafe.Pointer, now int64, hdr []uint64, stk []u
 	wt := int(bw.tagCount() % uint32(len(b.tags)))
 	if tagPtr != nil {
 		*(*uintptr)(unsafe.Pointer(&b.tags[wt])) = uintptr(*tagPtr)
+	}
+	if len(b.vptrs) > 0 {
+		base := wt * maxVptrsPerSample
+		for i := 0; i < maxVptrsPerSample; i++ {
+			var v uintptr
+			if i < len(vptrs) {
+				v = vptrs[i]
+			}
+			atomic.Storeuintptr((*uintptr)(unsafe.Pointer(&b.vptrs[base+i])), v)
+		}
 	}
 
 	// Main record.
@@ -470,6 +488,12 @@ func (b *profBuf) read(mode profBufReadMode) (data []uint64, tags []unsafe.Point
 		ti := int(rPrev.tagCount() % uint32(len(b.tags)))
 		for i := 0; i < ntag; i++ {
 			b.tags[ti] = nil
+			if len(b.vptrs) > 0 {
+				base := ti * maxVptrsPerSample
+				for k := 0; k < maxVptrsPerSample; k++ {
+					b.vptrs[base+k] = nil
+				}
+			}
 			if ti++; ti == len(b.tags) {
 				ti = 0
 			}
