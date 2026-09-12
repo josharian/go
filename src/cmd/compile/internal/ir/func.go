@@ -156,6 +156,10 @@ type Func struct {
 	// WasmExport is used by the //go:wasmexport directive to store info about
 	// a WebAssembly function export.
 	WasmExport *WasmExport
+
+	// VirtualFrameVar is used by the //go:virtualframe directive to record the
+	// anchor variable name.
+	VirtualFrameVar string
 }
 
 // WasmImport stores metadata associated with the //go:wasmimport pragma.

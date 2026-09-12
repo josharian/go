@@ -168,11 +168,12 @@ var allowedStdPragmas = map[string]bool{
 
 // *pragmas is the value stored in a syntax.pragmas during parsing.
 type pragmas struct {
-	Flag       ir.PragmaFlag // collected bits
-	Pos        []pragmaPos   // position of each individual flag
-	Embeds     []pragmaEmbed
-	WasmImport *WasmImport
-	WasmExport *WasmExport
+	Flag         ir.PragmaFlag // collected bits
+	Pos          []pragmaPos   // position of each individual flag
+	Embeds       []pragmaEmbed
+	WasmImport   *WasmImport
+	WasmExport   *WasmExport
+	VirtualFrame *VirtualFrame
 }
 
 func (p *pragmas) Nointerface() bool {
@@ -190,6 +191,12 @@ type WasmImport struct {
 type WasmExport struct {
 	Pos  syntax.Pos
 	Name string
+}
+
+// VirtualFrame stores metadata associated with the //go:virtualframe pragma
+type VirtualFrame struct {
+	Pos syntax.Pos
+	Var string
 }
 
 type pragmaPos struct {
@@ -218,6 +225,9 @@ func (p *noder) checkUnusedDuringParse(pragma *pragmas) {
 	}
 	if pragma.WasmExport != nil {
 		p.error(syntax.Error{Pos: pragma.WasmExport.Pos, Msg: "misplaced go:wasmexport directive"})
+	}
+	if pragma.VirtualFrame != nil {
+		p.error(syntax.Error{Pos: pragma.VirtualFrame.Pos, Msg: "misplaced go:virtualframe directive"})
 	}
 }
 
@@ -276,6 +286,17 @@ func (p *noder) pragma(pos syntax.Pos, blankLine bool, text string, old syntax.P
 				Pos:  pos,
 				Name: f[1],
 			}
+		}
+
+	case strings.HasPrefix(text, "go:virtualframe "):
+		f := strings.Fields(text)
+		if len(f) != 2 {
+			p.error(syntax.Error{Pos: pos, Msg: "usage: //go:virtualframe varname"})
+			break
+		}
+		pragma.VirtualFrame = &VirtualFrame{
+			Pos: pos,
+			Var: f[1],
 		}
 
 	case strings.HasPrefix(text, "go:linkname "), strings.HasPrefix(text, "go:linknamestd "):

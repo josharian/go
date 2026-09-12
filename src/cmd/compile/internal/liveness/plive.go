@@ -829,6 +829,16 @@ func (lv *Liveness) epilogue() {
 		}
 	}
 
+	if lv.fn.VirtualFrameVar != "" {
+		for i, n := range lv.vars {
+			if n.Sym().Name == lv.fn.VirtualFrameVar && !n.InlLocal() && !n.InlFormal() && !n.IsClosureVar() {
+				n.SetNeedzero(true)
+				livedefer.Set(int32(i))
+				break
+			}
+		}
+	}
+
 	// We must analyze the entry block first. The runtime assumes
 	// the function entry map is index 0. Conveniently, layout
 	// already ensured that the entry block is first.

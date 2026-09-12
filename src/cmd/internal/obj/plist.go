@@ -170,6 +170,9 @@ func Flushplist(ctxt *Link, plist *Plist, newprog ProgAlloc) {
 			continue
 		}
 		writeJumpTables(ctxt, s)
+		if fn := s.Func(); fn != nil && fn.VirtualFrameInfo != nil && fn.VirtualFrameZeroProg != nil {
+			fn.VirtualFrameInfo.WriteInt(ctxt, 4, 4, fn.VirtualFrameZeroProg.Pc)
+		}
 		linkpcln(ctxt, s)
 		ctxt.populateDWARF(plist.Curfn, s)
 		if ctxt.Headtype == objabi.Hwindows && ctxt.Arch.SEH != nil {

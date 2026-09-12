@@ -1157,6 +1157,10 @@ func (w *writer) funcExt(obj *types2.Func) {
 	}
 	wi := asWasmImport(decl.Pragma)
 	we := asWasmExport(decl.Pragma)
+	vf := asVirtualFrame(decl.Pragma)
+	if vf != nil {
+		pragma |= ir.Noinline
+	}
 
 	if decl.Body != nil {
 		if pragma&ir.Noescape != 0 {
@@ -1216,6 +1220,12 @@ func (w *writer) funcExt(obj *types2.Func) {
 		} else {
 			w.String("")
 		}
+	}
+
+	if vf != nil {
+		w.String(vf.Var)
+	} else {
+		w.String("")
 	}
 
 	w.Bool(false) // stub extension
@@ -3338,6 +3348,13 @@ func asWasmExport(p syntax.Pragma) *WasmExport {
 		return nil
 	}
 	return p.(*pragmas).WasmExport
+}
+
+func asVirtualFrame(p syntax.Pragma) *VirtualFrame {
+	if p == nil {
+		return nil
+	}
+	return p.(*pragmas).VirtualFrame
 }
 
 // isPtrTo reports whether from is the type *to.

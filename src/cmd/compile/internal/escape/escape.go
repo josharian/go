@@ -253,6 +253,14 @@ func (b *batch) walkFunc(fn *ir.Func) {
 
 	e.block(fn.Body)
 
+	if fn.VirtualFrameVar != "" {
+		for _, n := range fn.Dcl {
+			if n.Sym().Name == fn.VirtualFrameVar && !n.IsClosureVar() {
+				b.flow(b.heapHole().note(n, "//go:virtualframe"), b.oldLoc(n))
+			}
+		}
+	}
+
 	if len(e.labels) != 0 {
 		base.FatalfAt(fn.Pos(), "leftover labels after walkFunc")
 	}

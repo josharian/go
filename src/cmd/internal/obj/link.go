@@ -491,14 +491,16 @@ type FuncInfo struct {
 	dwarfAbsFnSym      *LSym
 	dwarfDebugLinesSym *LSym
 
-	GCArgs             *LSym
-	GCLocals           *LSym
-	StackObjects       *LSym
-	OpenCodedDeferInfo *LSym
-	ArgInfo            *LSym // argument info for traceback
-	ArgLiveInfo        *LSym // argument liveness info for traceback
-	WrapInfo           *LSym // for wrapper, info of wrapped function
-	JumpTables         []JumpTable
+	GCArgs               *LSym
+	GCLocals             *LSym
+	StackObjects         *LSym
+	OpenCodedDeferInfo   *LSym
+	ArgInfo              *LSym // argument info for traceback
+	ArgLiveInfo          *LSym // argument liveness info for traceback
+	WrapInfo             *LSym // for wrapper, info of wrapped function
+	VirtualFrameInfo     *LSym // for virtual frame synthesis in traceback
+	VirtualFrameZeroProg *Prog // first instruction after prologue zeroing for virtual frame
+	JumpTables           []JumpTable
 
 	FuncInfoSym *LSym
 

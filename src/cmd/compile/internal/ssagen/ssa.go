@@ -466,6 +466,30 @@ func buildssa(compiler ssa.Compiler, fn *ir.Func, worker int, isPgoHot bool) (*s
 		s.vars[memVar] = s.newValue1Apos(ssaop.OpVarLive, types.TypeMem, deferBitsTemp, s.mem(), false)
 	}
 
+	if fn.VirtualFrameVar != "" {
+		var vNode *ir.Name
+		for _, n := range fn.Dcl {
+			if n.Sym().Name == fn.VirtualFrameVar && !n.InlLocal() && !n.InlFormal() && !n.IsClosureVar() {
+				if vNode != nil {
+					base.ErrorfAt(fn.Pos(), 0, "//go:virtualframe: ambiguous variable %s in %v", fn.VirtualFrameVar, fn)
+					break
+				}
+				vNode = n
+			}
+		}
+		if vNode == nil {
+			base.ErrorfAt(fn.Pos(), 0, "//go:virtualframe: variable %s not found in %v", fn.VirtualFrameVar, fn)
+		} else {
+			vNode.SetAddrtaken(true)
+			vNode.SetNeedzero(true)
+			vNode.SetUsed(true)
+			if vNode.Class == ir.PAUTO {
+				s.vars[memVar] = s.newValue1Apos(ssaop.OpVarDef, types.TypeMem, vNode, s.mem(), false)
+				s.vars[memVar] = s.newValue1Apos(ssaop.OpVarLive, types.TypeMem, vNode, s.mem(), false)
+			}
+		}
+	}
+
 	var params *abi.ABIParamResultInfo
 	params = s.f.ABISelf.ABIAnalyze(fn.Type(), true)
 
@@ -2399,6 +2423,14 @@ func (s *state) exit() *ssa.Block {
 			s.pushLine(s.curfn.Endlineno)
 			s.rtcall(ir.Syms.Deferreturn, true, nil)
 			s.popLine()
+		}
+	}
+	if s.curfn.VirtualFrameVar != "" {
+		for _, n := range s.curfn.Dcl {
+			if n.Sym().Name == s.curfn.VirtualFrameVar && !n.InlLocal() && !n.InlFormal() && !n.IsClosureVar() {
+				s.vars[memVar] = s.newValue1Apos(ssaop.OpVarLive, types.TypeMem, n, s.mem(), false)
+				break
+			}
 		}
 	}
 
@@ -7014,6 +7046,39 @@ func emitWrappedFuncInfo(e *ssafn, pp *objw.Progs) {
 	p.To.Sym = x
 }
 
+func emitVirtualFrameInfo(e *ssafn, pp *objw.Progs) {
+	fn := e.curfn
+	if fn.VirtualFrameVar == "" {
+		return
+	}
+	var anchorNode *ir.Name
+	for _, n := range fn.Dcl {
+		if n.Sym().Name == fn.VirtualFrameVar && !n.InlLocal() && !n.InlFormal() && !n.IsClosureVar() {
+			anchorNode = n
+			break
+		}
+	}
+	if anchorNode == nil {
+		return
+	}
+	sym := base.Ctxt.Lookup(fn.LSym.Name + ".vframe")
+	sym.Set(obj.AttrContentAddressable, true)
+	sym.Align = 4
+	fn.LSym.Func().VirtualFrameInfo = sym
+
+	off := int32(anchorNode.FrameOffset())
+	objw.Uint32(sym, 0, uint32(off))
+	objw.Uint32(sym, 4, 0) // flags
+	tsym := reflectdata.TypeLinksym(anchorNode.Type())
+	objw.SymPtrOff(sym, 8, tsym)
+
+	p := pp.Prog(obj.AFUNCDATA)
+	p.From.SetConst(rtabi.FUNCDATA_VirtualFrame)
+	p.To.Type = obj.TYPE_MEM
+	p.To.Name = obj.NAME_EXTERN
+	p.To.Sym = sym
+}
+
 // genssa appends entries to pp for each instruction in f.
 func genssa(htmlWriter ssa.HTMLWriter, f *ssa.Func, pp *objw.Progs) {
 	var s State
@@ -7040,6 +7105,7 @@ func genssa(htmlWriter ssa.HTMLWriter, f *ssa.Func, pp *objw.Progs) {
 	}
 
 	emitWrappedFuncInfo(e, pp)
+	emitVirtualFrameInfo(e, pp)
 
 	// Remember where each block starts.
 	s.bstart = make([]*obj.Prog, f.NumBlocks())
@@ -7675,7 +7741,10 @@ func defframe(s *State, e *ssafn, f *ssa.Func) {
 	}
 
 	// Zero final range.
-	Arch.ZeroRange(pp, p, frame+lo, hi-lo, &state)
+	p = Arch.ZeroRange(pp, p, frame+lo, hi-lo, &state)
+	if e.curfn.VirtualFrameVar != "" && e.curfn.LSym.Func() != nil {
+		e.curfn.LSym.Func().VirtualFrameZeroProg = p.Link
+	}
 }
 
 // For generating consecutive jump instructions to model a specific branching

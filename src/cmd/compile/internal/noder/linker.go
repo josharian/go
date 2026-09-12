@@ -285,6 +285,12 @@ func (l *linker) relocFuncExt(w *pkgbits.Encoder, name *ir.Name) {
 		}
 	}
 
+	if name.Func.VirtualFrameVar != "" {
+		w.String(name.Func.VirtualFrameVar)
+	} else {
+		w.String("")
+	}
+
 	// Relocated extension data.
 	w.Bool(true)
 

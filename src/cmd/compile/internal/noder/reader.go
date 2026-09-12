@@ -1245,6 +1245,11 @@ func (r *reader) funcExt(name *ir.Name, method *types.Sym) {
 		}
 	}
 
+	if vfVar := r.String(); vfVar != "" {
+		fn.VirtualFrameVar = vfVar
+		fn.Pragma |= ir.Noinline
+	}
+
 	if r.Bool() {
 		assert(name.Defn == nil)
 
@@ -1425,6 +1430,24 @@ func (r *reader) funcBody(fn *ir.Func) {
 		}
 		fn.Body = body
 		fn.Endlineno = r.pos()
+
+		if fn.VirtualFrameVar != "" {
+			var found *ir.Name
+			for _, n := range fn.Dcl {
+				if n.Sym().Name == fn.VirtualFrameVar && !n.IsClosureVar() {
+					if found != nil {
+						base.ErrorfAt(fn.Pos(), 0, "//go:virtualframe: ambiguous variable %s in %v", fn.VirtualFrameVar, fn)
+						break
+					}
+					found = n
+				}
+			}
+			if found == nil {
+				base.ErrorfAt(fn.Pos(), 0, "//go:virtualframe: variable %s not found in %v", fn.VirtualFrameVar, fn)
+			} else {
+				found.SetAddrtaken(true)
+			}
+		}
 	})
 
 	r.marker.WriteTo(fn)
