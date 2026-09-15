@@ -6,7 +6,10 @@
 
 package runtime
 
-import "internal/trace/tracev2"
+import (
+	"internal/trace/tracev2"
+	"unsafe"
+)
 
 // traceInitReadCPU initializes CPU profile -> tracer state for tracing.
 //
@@ -165,6 +168,15 @@ func traceReadCPU(gen uintptr) bool {
 		for ; nstk < len(pcBuf) && nstk-1 < len(stk); nstk++ {
 			pcBuf[nstk] = uintptr(stk[nstk-1])
 		}
+		// The stack table outlives this read of the CPU ring. Keep its code
+		// descriptors alive until the generation's stacks are symbolized.
+		tab := &trace.stackTab[gen%2]
+		for i := 1; i+3 < nstk; i++ {
+			if pcBuf[i] == virtualFrameMarkerPC {
+				tab.vptrs = append(tab.vptrs, unsafe.Pointer(pcBuf[i+3]))
+				i += 3
+			}
+		}
 
 		// Write out a trace event.
 		w := unsafeTraceWriter(gen, trace.cpuBuf[gen%2])
@@ -210,7 +222,7 @@ func traceCPUFlush(gen uintptr) {
 // traceCPUSample writes a CPU profile sample stack to the execution tracer's
 // profiling buffer. It is called from a signal handler, so is limited in what
 // it can do. mp must be the thread that is currently stopped in a signal.
-func traceCPUSample(gp *g, mp *m, pp *p, stk []uintptr) {
+func traceCPUSample(gp *g, mp *m, pp *p, stk, vptrs []uintptr) {
 	if !traceEnabled() {
 		// Tracing is usually turned off; don't spend time acquiring the signal
 		// lock unless it's active.
@@ -270,7 +282,7 @@ func traceCPUSample(gp *g, mp *m, pp *p, stk []uintptr) {
 		// Note: we don't pass a tag pointer here (how should profiling tags
 		// interact with the execution tracer?), but if we did we'd need to be
 		// careful about write barriers. See the long comment in profBuf.write.
-		log.write(nil, int64(now), hdr[:], stk)
+		log.writeVptrs(nil, int64(now), hdr[:], stk, vptrs)
 	}
 
 	trace.signalLock.Store(0)

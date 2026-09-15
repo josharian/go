@@ -26,9 +26,15 @@ func runtime_virtualFrameMarkerPC() uintptr
 
 var virtualFrameMarkerPC = runtime_virtualFrameMarkerPC()
 
+type virtFuncKey struct {
+	entryPC uintptr
+	code    unsafe.Pointer
+	name    string
+	file    string
+}
+
 type virtLocKey struct {
-	name string
-	file string
+	virtFuncKey
 	line int
 }
 
@@ -42,16 +48,18 @@ type profileBuilder struct {
 	m          profMap
 
 	// encoding state
-	w         io.Writer
-	zw        *gzip.Writer
-	pb        protobuf
-	strings   []string
-	stringMap map[string]int
-	locs      map[uintptr]locInfo // list of locInfo starting with the given PC.
-	virtLocs  map[virtLocKey]uint64
-	funcs     map[string]int // Package path-qualified function name to Function.ID
-	mem       []memMap
-	deck      pcDeck
+	w            io.Writer
+	zw           *gzip.Writer
+	pb           protobuf
+	strings      []string
+	stringMap    map[string]int
+	locs         map[uintptr]locInfo // list of locInfo starting with the given PC.
+	virtLocs     map[virtLocKey]uint64
+	virtFuncs    map[virtFuncKey]uint64
+	virtualCodes map[unsafe.Pointer]struct{}
+	funcs        map[string]int // Package path-qualified function name to Function.ID
+	mem          []memMap
+	deck         pcDeck
 }
 
 type memMap struct {
@@ -277,6 +285,7 @@ func newProfileBuilder(w io.Writer) *profileBuilder {
 		stringMap: map[string]int{"": 0},
 		locs:      map[uintptr]locInfo{},
 		virtLocs:  map[virtLocKey]uint64{},
+		virtFuncs: map[virtFuncKey]uint64{},
 		funcs:     map[string]int{},
 	}
 	b.readMapping()
@@ -345,6 +354,17 @@ func (b *profileBuilder) addCPUData(data []uint64, tags []unsafe.Pointer) error 
 				// stack can be unconditionally decremented and
 				// still be valid, so we must do the same.
 				uint64(abi.FuncPCABIInternal(lostProfileEvent) + 1),
+			}
+		}
+		// profMap stores stack words, not GC pointers. The runtime ring may be
+		// reused before build symbolizes these samples.
+		for i := 0; i+3 < len(stk); i++ {
+			if uintptr(stk[i]) == virtualFrameMarkerPC {
+				if b.virtualCodes == nil {
+					b.virtualCodes = make(map[unsafe.Pointer]struct{})
+				}
+				b.virtualCodes[virtualCodePointer(uintptr(stk[i+3]))] = struct{}{}
+				i += 3
 			}
 		}
 		b.m.lookup(stk, tag).count += int64(count)
@@ -427,15 +447,15 @@ func (b *profileBuilder) appendLocsForStack(locs []uint64, stk []uintptr) (newLo
 		if addr == virtualFrameMarkerPC && len(stk) >= 4 {
 			entryPC := stk[1]
 			pc := stk[2]
-			codePtr := unsafe.Pointer(stk[3])
+			codePtr := virtualCodePointer(stk[3])
 			stk = stk[4:]
 
 			if id := b.emitLocation(); id > 0 {
 				locs = append(locs, id)
 			}
 
-			name, file, line := b.safeDecode(entryPC, codePtr, pc)
-			locID := b.emitVirtualLocation(name, file, line)
+			name, file, line := decodeVirtualFrame(entryPC, codePtr, pc)
+			locID := b.emitVirtualLocation(entryPC, codePtr, name, file, line)
 			locs = append(locs, locID)
 			continue
 		}
@@ -648,7 +668,7 @@ func (b *profileBuilder) emitLocation() uint64 {
 		funcName := runtime_FrameSymbolName(&frame)
 		funcID := uint64(b.funcs[funcName])
 		if funcID == 0 {
-			funcID = uint64(len(b.funcs)) + 1
+			funcID = uint64(len(b.funcs)+len(b.virtFuncs)) + 1
 			b.funcs[funcName] = int(funcID)
 			newFuncs = append(newFuncs, newFunc{
 				id:        funcID,
@@ -686,7 +706,7 @@ func (b *profileBuilder) emitLocation() uint64 {
 	return id
 }
 
-func (b *profileBuilder) safeDecode(entryPC uintptr, code unsafe.Pointer, pc uintptr) (name, file string, line int) {
+func decodeVirtualFrame(entryPC uintptr, code unsafe.Pointer, pc uintptr) (name, file string, line int) {
 	decoderMap := *decoders.Load()
 	decoder, ok := decoderMap[entryPC]
 	if !ok {
@@ -702,8 +722,11 @@ func (b *profileBuilder) safeDecode(entryPC uintptr, code unsafe.Pointer, pc uin
 	return decoder(code, pc)
 }
 
-func (b *profileBuilder) emitVirtualLocation(name, file string, line int) uint64 {
-	key := virtLocKey{name: name, file: file, line: line}
+func (b *profileBuilder) emitVirtualLocation(entryPC uintptr, code unsafe.Pointer, name, file string, line int) uint64 {
+	// Guest names can repeat across code objects and can match Go names. A
+	// guest function can also span files through inlining or line directives.
+	fnKey := virtFuncKey{entryPC: entryPC, code: code, name: name, file: file}
+	key := virtLocKey{virtFuncKey: fnKey, line: line}
 	if id, ok := b.virtLocs[key]; ok {
 		return id
 	}
@@ -711,11 +734,11 @@ func (b *profileBuilder) emitVirtualLocation(name, file string, line int) uint64
 	id := uint64(len(b.locs)+len(b.virtLocs)) + 1
 	b.virtLocs[key] = id
 
-	funcID := uint64(b.funcs[name])
+	funcID := b.virtFuncs[fnKey]
 	newFunc := false
 	if funcID == 0 {
-		funcID = uint64(len(b.funcs)) + 1
-		b.funcs[name] = int(funcID)
+		funcID = uint64(len(b.funcs)+len(b.virtFuncs)) + 1
+		b.virtFuncs[fnKey] = funcID
 		newFunc = true
 	}
 

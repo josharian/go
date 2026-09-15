@@ -183,6 +183,12 @@ func (op IfaceOp[Root, I]) TypeAssert[P ~*Target, Target any]() PtrOp[Root, Targ
 
 type frameDecoder func(code unsafe.Pointer, pc uintptr) (name, file string, line int)
 
+// The runtime stores retained code pointers as words in the profiling buffer.
+// They are not addresses computed by Go pointer arithmetic.
+//
+//go:nocheckptr
+func virtualCodePointer(word uintptr) unsafe.Pointer { return unsafe.Pointer(word) }
+
 var (
 	decoders   atomic.Pointer[map[uintptr]frameDecoder]
 	decodersMu sync.Mutex
@@ -191,7 +197,10 @@ var (
 func init() {
 	empty := make(map[uintptr]frameDecoder)
 	decoders.Store(&empty)
+	runtime_setVirtualFrameSymbolizer(decodeVirtualFrame)
 }
+
+func runtime_setVirtualFrameSymbolizer(func(uintptr, unsafe.Pointer, uintptr) (string, string, int))
 
 func abiTypeFor[T any]() *abi.Type {
 	var zero *T

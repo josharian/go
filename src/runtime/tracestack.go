@@ -140,7 +140,15 @@ func traceStack(skip int, gp *g, tab *traceStackTable) uint64 {
 //
 // ID 0 is reserved for a zero-length stack.
 type traceStackTable struct {
-	tab traceMap
+	tab           traceMap
+	vptrs         []unsafe.Pointer
+	virtualFrames map[traceVirtualFrameKey]*traceFrame
+}
+
+type traceVirtualFrameKey struct {
+	entryPC uintptr
+	code    unsafe.Pointer
+	pc      uintptr
 }
 
 // put returns a unique id for the stack trace pcs and caches it in the table,
@@ -162,19 +170,21 @@ func (t *traceStackTable) dump(gen uintptr) {
 	stackBuf := make([]uintptr, tracev2.MaxFramesPerStack)
 	w := unsafeTraceWriter(gen, nil)
 	if root := (*traceMapNode)(t.tab.root.Load()); root != nil {
-		w = dumpStacksRec(root, w, stackBuf)
+		w = t.dumpStacksRec(root, w, stackBuf)
 	}
 	w.flush().end()
 	t.tab.reset()
+	t.vptrs = nil
+	t.virtualFrames = nil
 }
 
-func dumpStacksRec(node *traceMapNode, w traceWriter, stackBuf []uintptr) traceWriter {
+func (t *traceStackTable) dumpStacksRec(node *traceMapNode, w traceWriter, stackBuf []uintptr) traceWriter {
 	stack := unsafe.Slice((*uintptr)(unsafe.Pointer(&node.data[0])), uintptr(len(node.data))/unsafe.Sizeof(uintptr(0)))
 
 	// N.B. This might allocate, but that's OK because we're not writing to the M's buffer,
 	// but one we're about to create (with ensure).
 	n := fpunwindExpand(stackBuf, stack)
-	frames := makeTraceFrames(w.gen, stackBuf[:n])
+	frames := t.makeTraceFrames(w.gen, stackBuf[:n])
 
 	// The maximum number of bytes required to hold the encoded stack, given that
 	// it contains N frames.
@@ -208,23 +218,50 @@ func dumpStacksRec(node *traceMapNode, w traceWriter, stackBuf []uintptr) traceW
 		if child == nil {
 			continue
 		}
-		w = dumpStacksRec((*traceMapNode)(child), w, stackBuf)
+		w = t.dumpStacksRec((*traceMapNode)(child), w, stackBuf)
 	}
 	return w
 }
 
 // makeTraceFrames returns the frames corresponding to pcs. It may
 // allocate and may emit trace events.
-func makeTraceFrames(gen uintptr, pcs []uintptr) []traceFrame {
+func (t *traceStackTable) makeTraceFrames(gen uintptr, pcs []uintptr) []traceFrame {
 	frames := make([]traceFrame, 0, len(pcs))
-	ci := CallersFrames(pcs)
-	for {
-		f, more := ci.Next()
-		frames = append(frames, makeTraceFrame(gen, f))
-		if !more {
-			return frames
+	for len(pcs) > 0 {
+		if pcs[0] == virtualFrameMarkerPC && len(pcs) >= 4 {
+			key := traceVirtualFrameKey{entryPC: pcs[1], code: unsafe.Pointer(pcs[3]), pc: pcs[2]}
+			f := t.virtualFrames[key]
+			if f == nil {
+				name, file, line := virtualFrameSymbolizer(key.entryPC, key.code, key.pc)
+				f = new(traceFrame)
+				*f = makeTraceFrame(gen, Frame{Function: name, File: file, Line: line})
+				// Trace readers identify frames by PC. Use a retained heap address
+				// so guest PCs cannot alias each other or executable Go addresses.
+				f.PC = uintptr(unsafe.Pointer(f))
+				if t.virtualFrames == nil {
+					t.virtualFrames = make(map[traceVirtualFrameKey]*traceFrame)
+				}
+				t.virtualFrames[key] = f
+			}
+			frames = append(frames, *f)
+			pcs = pcs[4:]
+			continue
 		}
+		n := 1
+		for n < len(pcs) && pcs[n] != virtualFrameMarkerPC {
+			n++
+		}
+		ci := CallersFrames(pcs[:n])
+		for {
+			f, more := ci.Next()
+			frames = append(frames, makeTraceFrame(gen, f))
+			if !more {
+				break
+			}
+		}
+		pcs = pcs[n:]
 	}
+	return frames
 }
 
 type traceFrame struct {

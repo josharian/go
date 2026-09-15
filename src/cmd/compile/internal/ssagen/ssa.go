@@ -481,7 +481,9 @@ func buildssa(compiler ssa.Compiler, fn *ir.Func, worker int, isPgoHot bool) (*s
 			base.ErrorfAt(fn.Pos(), 0, "//go:virtualframe: variable %s not found in %v", fn.VirtualFrameVar, fn)
 		} else {
 			vNode.SetAddrtaken(true)
-			vNode.SetNeedzero(true)
+			if vNode.Class == ir.PAUTO {
+				vNode.SetNeedzero(true)
+			}
 			vNode.SetUsed(true)
 			if vNode.Class == ir.PAUTO {
 				s.vars[memVar] = s.newValue1Apos(ssaop.OpVarDef, types.TypeMem, vNode, s.mem(), false)
@@ -7652,6 +7654,21 @@ func defframe(s *State, e *ssafn, f *ssa.Func) {
 	pp.Text.To.Offset = frame
 
 	p := pp.Text
+	// A virtual-frame input parameter must be readable before sampling is
+	// enabled by VirtualFrameZeroProg, including before its SSA entry spills.
+	if e.curfn.VirtualFrameVar != "" {
+		for _, a := range f.OwnAux.ABIInfo().InParams() {
+			n := a.Name
+			if n == nil || n.Sym().Name != e.curfn.VirtualFrameVar {
+				continue
+			}
+			rts, offs := a.RegisterTypesAndOffsets()
+			for i := range a.Registers {
+				reg := ssa.ObjRegForAbiReg(a.Registers[i], f.Config)
+				p = Arch.SpillArgReg(pp, p, f, rts[i], reg, n, offs[i])
+			}
+		}
+	}
 
 	// Insert code to spill argument registers if the named slot may be partially
 	// live. That is, the named slot is considered live by liveness analysis,

@@ -25,6 +25,13 @@ func _VirtualFrameMarker() { _VirtualFrameMarker() }
 
 var virtualFrameMarkerPC = abi.FuncPCABIInternal(_VirtualFrameMarker) + sys.PCQuantum
 
+var virtualFrameSymbolizer func(uintptr, unsafe.Pointer, uintptr) (string, string, int)
+
+//go:linkname pprof_setVirtualFrameSymbolizer runtime/pprof.runtime_setVirtualFrameSymbolizer
+func pprof_setVirtualFrameSymbolizer(symbolize func(uintptr, unsafe.Pointer, uintptr) (string, string, int)) {
+	virtualFrameSymbolizer = symbolize
+}
+
 //go:linkname runtime_virtualFrameMarkerPC runtime/pprof.runtime_virtualFrameMarkerPC
 func runtime_virtualFrameMarkerPC() uintptr {
 	return virtualFrameMarkerPC

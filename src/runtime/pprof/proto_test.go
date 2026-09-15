@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 	"unsafe"
 )
 
@@ -74,6 +75,82 @@ func TestConvertCPUProfileNoSamples(t *testing.T) {
 	}
 
 	checkProfile(t, p, 2000*1000, periodType, sampleType, nil, "")
+}
+
+func TestVirtualFrameFunctionIdentity(t *testing.T) {
+	var buf bytes.Buffer
+	b := newProfileBuilder(&buf)
+	b.havePeriod, b.period = true, 10000000
+	codeA, codeB := unsafe.Pointer(new(int)), unsafe.Pointer(new(int))
+	goPC := abi.FuncPCABIInternal(f1) + 1
+	name := runtime.FuncForPC(goPC).Name()
+
+	// Repeated source lines in one code object share a function. Other files,
+	// code objects, interpreter registrations, and Go functions do not.
+	ids := []uint64{
+		b.emitVirtualLocation(1, codeA, name, "/guest/a.rs", 11),
+		b.emitVirtualLocation(1, codeA, name, "/guest/a.rs", 12),
+		b.emitVirtualLocation(1, codeA, name, "/guest/b.rs", 222),
+		b.emitVirtualLocation(1, codeB, name, "/guest/a.rs", 11),
+		b.emitVirtualLocation(2, codeA, name, "/guest/a.rs", 11),
+	}
+	ids = b.appendLocsForStack(ids, []uintptr{goPC})
+	if got := b.emitVirtualLocation(1, codeA, name, "/guest/a.rs", 11); got != ids[0] {
+		t.Fatalf("repeated location ID = %d, want %d", got, ids[0])
+	}
+	b.pbSample([]int64{1, 1}, ids, nil)
+	if err := b.build(); err != nil {
+		t.Fatal(err)
+	}
+	p, err := profile.Parse(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.CheckValid(); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Function) != 5 {
+		t.Fatalf("got %d functions, want 5", len(p.Function))
+	}
+	locs := p.Sample[0].Location
+	if locs[0].Line[0].Function != locs[1].Line[0].Function {
+		t.Fatal("source lines in the same function have different function IDs")
+	}
+	for i, want := range []string{"/guest/a.rs", "/guest/a.rs", "/guest/b.rs", "/guest/a.rs", "/guest/a.rs"} {
+		if got := locs[i].Line[0].Function.Filename; got != want {
+			t.Errorf("location %d filename = %q, want %q", i, got, want)
+		}
+	}
+	if got := locs[5].Line[0].Function.Filename; !strings.HasSuffix(got, "proto_test.go") {
+		t.Errorf("Go function filename = %q", got)
+	}
+}
+
+func TestVirtualFrameCodeRetention(t *testing.T) {
+	var buf bytes.Buffer
+	b := newProfileBuilder(&buf)
+	finalized := make(chan struct{}, 1)
+	func() {
+		code := &struct{ name string }{"guest.leaf"}
+		runtime.SetFinalizer(code, func(*struct{ name string }) { finalized <- struct{}{} })
+		data := []uint64{3, 0, 100, 7, 0, 1, uint64(virtualFrameMarkerPC), 1, 11, uint64(uintptr(unsafe.Pointer(code)))}
+		if err := b.addCPUData(data, []unsafe.Pointer{nil, nil}); err != nil {
+			t.Fatal(err)
+		}
+		runtime.KeepAlive(code)
+	}()
+	for i := 0; i < 3; i++ {
+		runtime.GC()
+	}
+	select {
+	case <-finalized:
+		t.Fatal("code descriptor collected before profile symbolization")
+	case <-time.After(10 * time.Millisecond):
+	}
+	if err := b.build(); err != nil {
+		t.Fatal(err)
+	}
+	runtime.KeepAlive(b)
 }
 
 //go:noinline

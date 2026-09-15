@@ -277,13 +277,22 @@ func runtime_pprof_readProfile() ([]uint64, []unsafe.Pointer, bool) {
 }
 
 // cpuprofMarkVptrs shades any virtual frame code pointers currently
-// stored in cpuprof.log.vptrs. This is called during gcMarkDone to
+// stored in CPU profiling and tracing buffers. This is called during gcMarkDone to
 // compensate for profBuf.writeVptrs storing pointers from SIGPROF
 // without an insertion write barrier.
 //
 //go:nowritebarrierrec
 func cpuprofMarkVptrs() {
 	log := (*profBuf)(atomic.Loadp(unsafe.Pointer(&cpuprof.log)))
+	markProfBufVptrs(log)
+	for i := range trace.cpuLogRead {
+		log := (*profBuf)(atomic.Loadp(unsafe.Pointer(&trace.cpuLogRead[i])))
+		markProfBufVptrs(log)
+	}
+}
+
+//go:nowritebarrierrec
+func markProfBufVptrs(log *profBuf) {
 	if log == nil {
 		return
 	}

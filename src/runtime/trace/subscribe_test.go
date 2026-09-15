@@ -10,9 +10,11 @@ import (
 	"internal/trace/testtrace"
 	"io"
 	"runtime"
+	"runtime/pprof"
 	"runtime/trace"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestSubscribers(t *testing.T) {
@@ -161,4 +163,116 @@ func TestSubscribers(t *testing.T) {
 		stopTrace()
 		validateTraces(t, tBuf, frBuf)
 	})
+}
+
+type virtualCPUCode struct{ file string }
+type virtualCPUFrame struct {
+	code *virtualCPUCode
+	pc   uint64
+}
+
+func init() {
+	root := pprof.Var[*virtualCPUFrame]()
+	for _, fn := range []any{virtualCPUWork, virtualCPUArgWork} {
+		pprof.RegisterVirtualFrame(fn,
+			root.PtrField(func(fr *virtualCPUFrame) **virtualCPUCode { return &fr.code }),
+			root.ScalarField(func(fr *virtualCPUFrame) *uint64 { return &fr.pc }),
+			func(code *virtualCPUCode, pc uint64) (string, string, int) {
+				// A decoder may allocate or block, as a DWARF resolver does.
+				runtime.Gosched()
+				return "guest.leaf", code.file, int(pc)
+			})
+	}
+}
+
+var virtualCPUSink uint64
+
+//go:noinline
+//go:virtualframe fr
+func virtualCPUWork(code *virtualCPUCode, pc uint64) {
+	fr := &virtualCPUFrame{code: code, pc: pc}
+	virtualCPUArgWork(fr)
+	runtime.KeepAlive(fr)
+}
+
+//go:noinline
+//go:virtualframe fr
+func virtualCPUArgWork(fr *virtualCPUFrame) {
+	start := time.Now()
+	var x uint64
+	for time.Since(start) < 500*time.Millisecond {
+		for i := uint64(0); i < 100000; i++ {
+			x = (x^i)*1664525 + 1013904223
+		}
+	}
+	virtualCPUSink = x
+	runtime.KeepAlive(fr)
+}
+
+func TestVirtualFrameCPU(t *testing.T) {
+	if runtime.GOARCH == "wasm" {
+		t.Skip("CPU profiling is not supported on wasm")
+	}
+	codeA, codeB := &virtualCPUCode{file: "/guest/a.rs"}, &virtualCPUCode{file: "/guest/b.rs"}
+	var tr, cpu bytes.Buffer
+	if err := trace.Start(&tr); err != nil {
+		t.Fatal(err)
+	}
+	if err := pprof.StartCPUProfile(&cpu); err != nil {
+		trace.Stop()
+		t.Fatal(err)
+	}
+	virtualCPUWork(codeA, 11)
+	runtime.GC()
+	virtualCPUWork(codeB, 222)
+	pprof.StopCPUProfile()
+	// The trace must retain descriptors even after the CPU profiler releases them.
+	runtime.GC()
+	trace.Stop()
+
+	r, err := inttrace.NewReader(bytes.NewReader(tr.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(map[string]bool)
+	nested := false
+	for {
+		ev, err := r.ReadEvent()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		guests := 0
+		for f := range ev.Stack().Frames() {
+			if f.Func == "runtime._VirtualFrameMarker" {
+				t.Fatal("undecoded virtual frame marker in trace")
+			}
+			if f.Func != "guest.leaf" {
+				continue
+			}
+			if ev.Kind() != inttrace.EventStackSample {
+				t.Fatalf("guest frame in unexpected event %v", ev.Kind())
+			}
+			want := uint64(11)
+			if f.File == "/guest/b.rs" {
+				want = 222
+			} else if f.File != "/guest/a.rs" {
+				t.Fatalf("guest filename = %q", f.File)
+			}
+			if f.Line != want {
+				t.Fatalf("guest line = %d, want %d for %s", f.Line, want, f.File)
+			}
+			seen[f.File] = true
+			guests++
+		}
+		nested = nested || guests == 2
+	}
+	if len(seen) != 2 {
+		t.Fatalf("sampled guest files = %v, want a.rs and b.rs", seen)
+	}
+	if !nested {
+		t.Fatal("no sample contains both local and parameter virtual frames")
+	}
 }
